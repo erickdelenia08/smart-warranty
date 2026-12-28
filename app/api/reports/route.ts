@@ -1,0 +1,201 @@
+import { NextResponse } from "next/server";
+import path from "path";
+import fs from "fs/promises";
+import crypto from "crypto";
+import prisma from "@/lib/prisma";
+import { auth } from "@/auth";
+import { getWarrantyStatus } from "@/lib/constants";
+import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
+
+// MIME type foto yang diizinkan & batas ukuran (2 MB)
+const ALLOWED_MIME_TYPES: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+
+/**
+ * GET /api/reports
+ * Memerlukan autentikasi role DEVELOPER atau TEKNISI.
+ * Mendukung filter query: category, status, serviceType, search
+ */
+export async function GET(request: Request) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const role = session.user.role;
+    if (role !== "DEVELOPER" && role !== "TEKNISI") {
+      return NextResponse.json(
+        { error: "Akses ditolak: role tidak memiliki wewenang" },
+        { status: 403 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const category = searchParams.get("category");
+    const status = searchParams.get("status");
+    const serviceType = searchParams.get("serviceType");
+    const search = searchParams.get("search")?.trim();
+
+    const where: Prisma.DamageReportWhereInput = {};
+
+    if (category && Object.values(DamageCategory).includes(category as DamageCategory)) {
+      where.category = category as DamageCategory;
+    }
+
+    if (status && Object.values(ReportStatus).includes(status as ReportStatus)) {
+      where.status = status as ReportStatus;
+    }
+
+    if (serviceType && Object.values(ServiceType).includes(serviceType as ServiceType)) {
+      where.serviceType = serviceType as ServiceType;
+    }
+
+    if (search) {
+      where.OR = [
+        { unit: { blockCode: { contains: search } } },
+        { description: { contains: search } },
+        { subIssues: { contains: search } },
+        { reporterWa: { contains: search } },
+      ];
+    }
+
+    const reports = await prisma.damageReport.findMany({
+      where,
+      include: {
+        unit: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json(reports);
+  } catch (error) {
+    console.error("[API GET Reports Error]:", error);
+    return NextResponse.json(
+      { error: "Gagal mengambil daftar laporan" },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * POST /api/reports
+ * Publik (tanpa auth), divalidasi via qrToken unit.
+ * Menerima multipart/form-data untuk upload foto komplain.
+ */
+export async function POST(request: Request) {
+  try {
+    const formData = await request.formData();
+
+    const qrToken = formData.get("qrToken") as string | null;
+    const categoryRaw = formData.get("category") as string | null;
+    const subIssuesRaw = formData.get("subIssues") as string | null;
+    const description = (formData.get("description") as string | null)?.trim() || null;
+    const reporterWa = (formData.get("reporterWa") as string | null)?.trim() || null;
+    const photoFile = formData.get("photo") as File | null;
+
+    if (!qrToken) {
+      return NextResponse.json(
+        { error: "qrToken unit wajib disertakan" },
+        { status: 400 }
+      );
+    }
+
+    // 1. Cari Unit
+    const unit = await prisma.unit.findUnique({
+      where: { qrToken },
+    });
+
+    if (!unit) {
+      return NextResponse.json(
+        { error: "Unit properti tidak valid atau tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    // 2. Validasi Kategori
+    if (!categoryRaw || !Object.values(DamageCategory).includes(categoryRaw as DamageCategory)) {
+      return NextResponse.json(
+        { error: "Kategori kerusakan tidak valid" },
+        { status: 400 }
+      );
+    }
+    const category = categoryRaw as DamageCategory;
+
+    // 3. Validasi Gejala (subIssues)
+    if (!subIssuesRaw || subIssuesRaw.trim().length === 0) {
+      return NextResponse.json(
+        { error: "Minimal pilih satu gejala kerusakan" },
+        { status: 400 }
+      );
+    }
+    const subIssues = subIssuesRaw.trim();
+
+    // 4. Proses Foto jika diunggah
+    let photoUrl: string | null = null;
+    if (photoFile && photoFile.size > 0) {
+      const mimeType = photoFile.type;
+      const fileExt = ALLOWED_MIME_TYPES[mimeType];
+
+      if (!fileExt) {
+        return NextResponse.json(
+          { error: "Format foto harus JPG, PNG, atau WEBP" },
+          { status: 400 }
+        );
+      }
+
+      if (photoFile.size > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          { error: "Ukuran foto maksimal adalah 2 MB" },
+          { status: 400 }
+        );
+      }
+
+      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      await fs.mkdir(uploadDir, { recursive: true });
+
+      const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
+      const filePath = path.join(uploadDir, uniqueFilename);
+
+      const arrayBuffer = await photoFile.arrayBuffer();
+      await fs.writeFile(filePath, Buffer.from(arrayBuffer));
+
+      photoUrl = `/uploads/${uniqueFilename}`;
+    }
+
+    // 5. Hitung serviceType otomatis (WARRANTY jika garansi aktif, HOME_CARE jika habis)
+    const warrantyStatus = getWarrantyStatus(unit.bastDate, unit.warrantyDays);
+    const serviceType: ServiceType = warrantyStatus.isActive
+      ? ServiceType.WARRANTY
+      : ServiceType.HOME_CARE;
+
+    // 6. Buat Laporan Kerusakan
+    const newReport = await prisma.damageReport.create({
+      data: {
+        unitId: unit.id,
+        category,
+        subIssues,
+        description,
+        photoUrl,
+        reporterWa,
+        serviceType,
+        status: ReportStatus.PENDING,
+      },
+      include: {
+        unit: true,
+      },
+    });
+
+    return NextResponse.json(newReport, { status: 201 });
+  } catch (error) {
+    console.error("[API POST Reports Error]:", error);
+    return NextResponse.json(
+      { error: "Gagal membuat laporan kerusakan" },
+      { status: 500 }
+    );
+  }
+}

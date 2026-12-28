@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  DEVELOPER
+  TEKNISI
+}
+
+enum DamageCategory {
+  DINDING
+  LANTAI
+  PINTU
+  PLAFON
+  JENDELA
+  SANITASI
+}
+
+enum ReportStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum ServiceType {
+  WARRANTY
+  HOME_CARE
+}
+
+enum DeviceMode {
+  RETENTION_KIT
+  SENTINEL
+  PERMANENT
+}
+
+enum AlertLevel {
+  NORMAL
+  WARNING
+  DANGER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(DEVELOPER)
+  createdAt    DateTime @default(now())
+}
+
+model Unit {
+  id           String             @id @default(cuid())
+  blockCode    String             @unique // Contoh: "A-01"
+  cluster      String // Contoh: "Blok A" (safeguard Opsi 2)
+  houseType    String // Contoh: "Tipe 36/72"
+  qrToken      String             @unique // Token acak untuk URL QR
+  ownerName    String?
+  bastDate     DateTime // Tanggal serah terima kunci
+  warrantyDays Int                @default(100)
+  devices      IotDevice[]
+  reports      DamageReport[]
+  sensorLogs   SensorLog[]
+  aiInsights   AiRecommendation[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+}
+
+model IotDevice {
+  id         String      @id @default(cuid())
+  deviceCode String      @unique // Contoh: "KIT-ESP32-01"
+  deviceKey  String      @unique // Secret key di header ESP32
+  mode       DeviceMode  @default(RETENTION_KIT)
+  isActive   Boolean     @default(true)
+  unitId     String? // Nullable agar alat bisa dilepas/dipindah
+  unit       Unit?       @relation(fields: [unitId], references: [id])
+  sensorLogs SensorLog[]
+  lastSeenAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model DamageReport {
+  id          String         @id @default(cuid())
+  unitId      String
+  unit        Unit           @relation(fields: [unitId], references: [id])
+  category    DamageCategory
+  subIssues   String // Disimpan sebagai comma-separated / JSON string
+  description String?        @db.Text
+  photoUrl    String?
+  reporterWa  String?
+  serviceType ServiceType    @default(WARRANTY)
+  status      ReportStatus   @default(PENDING)
+  repairNote  String?        @db.Text
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([unitId, createdAt])
+  @@index([category, status])
+}
+
+model SensorLog {
+  id          String     @id @default(cuid())
+  deviceId    String
+  device      IotDevice  @relation(fields: [deviceId], references: [id])
+  unitId      String
+  unit        Unit       @relation(fields: [unitId], references: [id])
+  temperature Float
+  humidity    Float
+  lightLux    Float
+  gasLevel    Float
+  alertLevel  AlertLevel @default(NORMAL)
+  createdAt   DateTime   @default(now())
+
+  @@index([unitId, createdAt])
+}
+
+model AiRecommendation {
+  id              String   @id @default(cuid())
+  unitId          String
+  unit            Unit     @relation(fields: [unitId], references: [id])
+  riskScore       Int // 0 - 100
+  residentAdvice  String   @db.Text
+  developerAdvice String   @db.Text
+  triggerSource   String   @default("MANUAL") // AUTO_ANOMALY | MANUAL | SCHEDULED
+  createdAt       DateTime @default(now())
+
+  @@index([unitId, createdAt])
+}

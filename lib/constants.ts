@@ -1,0 +1,130 @@
+import { DamageCategory, AlertLevel } from "@/generated/prisma/enums";
+
+export interface DamageCategoryMeta {
+  key: DamageCategory;
+  label: string;
+  icon: string;
+  quickChips: string[];
+}
+
+export const DAMAGE_CATEGORIES: Record<DamageCategory, DamageCategoryMeta> = {
+  DINDING: {
+    key: DamageCategory.DINDING,
+    label: "Dinding",
+    icon: "BrickWall",
+    quickChips: [
+      "Retak rambut",
+      "Retak struktur",
+      "Berjamur",
+      "Lembap/rembes",
+      "Cat mengelupas",
+    ],
+  },
+  LANTAI: {
+    key: DamageCategory.LANTAI,
+    label: "Lantai",
+    icon: "Grid",
+    quickChips: [
+      "Keramik pecah",
+      "Keramik terangkat (popping)",
+      "Nat rusak",
+      "Permukaan miring",
+    ],
+  },
+  PINTU: {
+    key: DamageCategory.PINTU,
+    label: "Pintu",
+    icon: "DoorClosed",
+    quickChips: [
+      "Daun pintu seret",
+      "Kunci/handle macet",
+      "Engsel kendur",
+      "Kusen lapuk/rayap",
+    ],
+  },
+  PLAFON: {
+    key: DamageCategory.PLAFON,
+    label: "Plafon",
+    icon: "PanelTop",
+    quickChips: [
+      "Bocor/bercak air",
+      "Plafon jebol/melendut",
+      "Sambungan retak",
+      "List lepas",
+    ],
+  },
+  JENDELA: {
+    key: DamageCategory.JENDELA,
+    label: "Jendela",
+    icon: "AppWindow",
+    quickChips: [
+      "Jendela seret",
+      "Siku/pengait rusak",
+      "Kaca retak",
+      "Sealant bocor saat hujan",
+    ],
+  },
+  SANITASI: {
+    key: DamageCategory.SANITASI,
+    label: "Sanitasi",
+    icon: "Droplets",
+    quickChips: [
+      "Saluran mampet",
+      "Pipa/kran bocor",
+      "Kloset bermasalah",
+      "Bau saluran",
+    ],
+  },
+};
+
+export const DAMAGE_CATEGORY_LIST: DamageCategoryMeta[] = Object.values(DAMAGE_CATEGORIES);
+
+export interface WarrantyStatusResult {
+  isActive: boolean;
+  remainingDays: number;
+  expiredAt: Date;
+}
+
+/**
+ * Menghitung status garansi unit berdasarkan tanggal BAST dan durasi garansi (hari).
+ */
+export function getWarrantyStatus(
+  bastDate: Date | string,
+  warrantyDays: number = 100
+): WarrantyStatusResult {
+  const bast = new Date(bastDate);
+  const expiredAt = new Date(bast.getTime() + warrantyDays * 24 * 60 * 60 * 1000);
+  const now = new Date();
+  const diffMs = expiredAt.getTime() - now.getTime();
+  const remainingDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const isActive = diffMs > 0;
+
+  return {
+    isActive,
+    remainingDays: isActive ? Math.max(0, remainingDays) : 0,
+    expiredAt,
+  };
+}
+
+export interface SensorEvaluationInput {
+  temperature: number;
+  humidity: number;
+  lightLux?: number;
+  gasLevel: number;
+}
+
+/**
+ * Lapis 1 (Rule-Based) Sensor Evaluation:
+ * - DANGER jika gasLevel > 600
+ * - WARNING jika humidity > 75 atau temperature > 34
+ * - Selain itu NORMAL
+ */
+export function evaluateSensorAlert(reading: SensorEvaluationInput): AlertLevel {
+  if (reading.gasLevel > 600) {
+    return AlertLevel.DANGER;
+  }
+  if (reading.humidity > 75 || reading.temperature > 34) {
+    return AlertLevel.WARNING;
+  }
+  return AlertLevel.NORMAL;
+}
