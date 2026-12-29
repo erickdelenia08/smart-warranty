@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
 import DamageReportForm from "./DamageReportForm";
+import type { BoundUnitInfo } from "@/lib/unit-access";
 import UnitIotStatus from "./UnitIotStatus";
 import ReportHistoryList, { ReportItem } from "./ReportHistoryList";
 import NotificationBell, {
@@ -94,7 +94,6 @@ export default function ResidentPortalClient({
   initialTab,
   initialAccess,
 }: ResidentPortalClientProps) {
-  const router = useRouter();
   const [data, setData] = useState<UnitPortalData>(initialData);
 
   const defaultMobileTab: MobileTab =
@@ -132,6 +131,9 @@ export default function ResidentPortalClient({
   const [activeCount, setActiveCount] = useState(initialAccess.activeCount);
   const [maxDevices, setMaxDevices] = useState(initialAccess.maxDevices);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [boundToOtherUnit, setBoundToOtherUnit] =
+    useState<BoundUnitInfo | null>(null);
+  const [deviceLeft, setDeviceLeft] = useState(false);
 
   // PWA install state
   const [deferredPrompt, setDeferredPrompt] =
@@ -180,6 +182,7 @@ export default function ResidentPortalClient({
         if (res.status === 403 || json.allowed === false) {
           setActiveCount(json.activeCount ?? maxDevices);
           setMaxDevices(json.maxDevices ?? 4);
+          setBoundToOtherUnit(json.boundToOtherUnit ?? null);
           setAccessDenied(true);
           return;
         }
@@ -295,8 +298,7 @@ export default function ResidentPortalClient({
     } catch {
       // Non-blocking
     }
-    router.push("/login");
-    router.refresh();
+    setDeviceLeft(true);
   };
 
   const handleSelectNotification = (item: PortalNotificationItem) => {
@@ -312,6 +314,28 @@ export default function ResidentPortalClient({
     }
   };
 
+  if (deviceLeft) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <h1 className="text-lg font-bold text-slate-900">
+            Perangkat Telah Dilepas
+          </h1>
+          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+            Akses perangkat ini dari{" "}
+            <strong>
+              Blok {data.unit.blockCode} ({data.unit.cluster})
+            </strong>{" "}
+            sudah dihapus dan 1 slot perangkat telah dikosongkan. Silakan pindai (scan) ulang stiker QR di rumah Anda jika ingin mengakses kembali.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (accessDenied) {
     return (
       <DeviceLimitReached
@@ -319,6 +343,7 @@ export default function ResidentPortalClient({
         cluster={data.unit.cluster}
         activeCount={activeCount}
         maxDevices={maxDevices}
+        boundToOtherUnit={boundToOtherUnit}
       />
     );
   }

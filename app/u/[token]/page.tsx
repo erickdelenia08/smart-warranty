@@ -84,6 +84,7 @@ export default async function ResidentPortalPage({
         cluster={unitBasic.cluster}
         activeCount={accessCheck.activeCount}
         maxDevices={accessCheck.maxDevices}
+        boundToOtherUnit={accessCheck.boundToOtherUnit}
       />
     );
   }

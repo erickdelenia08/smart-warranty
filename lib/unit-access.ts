@@ -10,9 +10,17 @@ export function generateDeviceToken(): string {
   return crypto.randomBytes(24).toString("hex");
 }
 
+export interface BoundUnitInfo {
+  id: string;
+  blockCode: string;
+  cluster: string;
+  qrToken: string;
+}
+
 export interface DeviceAccessCheckResult {
   allowed: boolean;
   isRegistered: boolean;
+  boundToOtherUnit: BoundUnitInfo | null;
   device: {
     id: string;
     deviceToken: string;
@@ -27,17 +35,29 @@ export interface DeviceAccessCheckResult {
 }
 
 /**
- * Memeriksa apakah perangkat (berdasarkan cookie deviceToken) sudah terdaftar
- * atau masih ada slot tersedia (< 4 perangkat) pada unit rumah tersebut.
+ * Memeriksa apakah perangkat (berdasarkan cookie deviceToken):
+ * - sudah terdaftar di unit ini -> diizinkan
+ * - terdaftar di unit LAIN -> ditolak (boundToOtherUnit) agar user hanya bisa akses rumahnya sendiri
+ * - belum terdaftar di mana pun -> diizinkan jika slot unit < 4
  */
 export async function checkUnitDeviceAccess(
   unitId: string,
   deviceToken?: string | null
 ): Promise<DeviceAccessCheckResult> {
-  const [existing, activeCount] = await Promise.all([
+  const [tokenRecord, activeCount] = await Promise.all([
     deviceToken
-      ? prisma.unitDeviceAccess.findFirst({
-          where: { unitId, deviceToken },
+      ? prisma.unitDeviceAccess.findUnique({
+          where: { deviceToken },
+          include: {
+            unit: {
+              select: {
+                id: true,
+                blockCode: true,
+                cluster: true,
+                qrToken: true,
+              },
+            },
+          },
         })
       : Promise.resolve(null),
     prisma.unitDeviceAccess.count({
@@ -45,20 +65,34 @@ export async function checkUnitDeviceAccess(
     }),
   ]);
 
-  if (existing) {
+  if (tokenRecord) {
+    if (tokenRecord.unitId !== unitId) {
+      return {
+        allowed: false,
+        isRegistered: false,
+        boundToOtherUnit: tokenRecord.unit,
+        device: null,
+        activeCount,
+        maxDevices: MAX_DEVICES_PER_UNIT,
+      };
+    }
+
     return {
       allowed: true,
       isRegistered: true,
+      boundToOtherUnit: null,
       device: {
-        id: existing.id,
-        deviceToken: existing.deviceToken,
-        label: existing.label,
-        email: existing.email,
+        id: tokenRecord.id,
+        deviceToken: tokenRecord.deviceToken,
+        label: tokenRecord.label,
+        email: tokenRecord.email,
         hasPush: Boolean(
-          existing.pushEndpoint && existing.pushP256dh && existing.pushAuth
+          tokenRecord.pushEndpoint &&
+            tokenRecord.pushP256dh &&
+            tokenRecord.pushAuth
         ),
-        lastSeenAt: existing.lastSeenAt,
-        createdAt: existing.createdAt,
+        lastSeenAt: tokenRecord.lastSeenAt,
+        createdAt: tokenRecord.createdAt,
       },
       activeCount,
       maxDevices: MAX_DEVICES_PER_UNIT,
@@ -68,6 +102,7 @@ export async function checkUnitDeviceAccess(
   return {
     allowed: activeCount < MAX_DEVICES_PER_UNIT,
     isRegistered: false,
+    boundToOtherUnit: null,
     device: null,
     activeCount,
     maxDevices: MAX_DEVICES_PER_UNIT,
@@ -75,8 +110,8 @@ export async function checkUnitDeviceAccess(
 }
 
 /**
- * Mendaftarkan perangkat baru ke unit (jika slot < 4) atau memverifikasi
- * perangkat yang sudah terdaftar dan memperbarui lastSeenAt.
+ * Mendaftarkan perangkat baru ke unit (jika slot < 4 dan belum terikat ke unit lain)
+ * atau memverifikasi perangkat yang sudah terdaftar pada unit ini.
  */
 export async function registerOrVerifyUnitDevice(
   unitId: string,
@@ -84,11 +119,35 @@ export async function registerOrVerifyUnitDevice(
   label?: string | null
 ): Promise<DeviceAccessCheckResult> {
   if (incomingToken) {
-    const existing = await prisma.unitDeviceAccess.findFirst({
-      where: { unitId, deviceToken: incomingToken },
+    const existing = await prisma.unitDeviceAccess.findUnique({
+      where: { deviceToken: incomingToken },
+      include: {
+        unit: {
+          select: {
+            id: true,
+            blockCode: true,
+            cluster: true,
+            qrToken: true,
+          },
+        },
+      },
     });
 
     if (existing) {
+      if (existing.unitId !== unitId) {
+        const activeCount = await prisma.unitDeviceAccess.count({
+          where: { unitId },
+        });
+        return {
+          allowed: false,
+          isRegistered: false,
+          boundToOtherUnit: existing.unit,
+          device: null,
+          activeCount,
+          maxDevices: MAX_DEVICES_PER_UNIT,
+        };
+      }
+
       const updated = await prisma.unitDeviceAccess.update({
         where: { id: existing.id },
         data: {
@@ -103,6 +162,7 @@ export async function registerOrVerifyUnitDevice(
       return {
         allowed: true,
         isRegistered: true,
+        boundToOtherUnit: null,
         device: {
           id: updated.id,
           deviceToken: updated.deviceToken,
@@ -128,6 +188,7 @@ export async function registerOrVerifyUnitDevice(
     return {
       allowed: false,
       isRegistered: false,
+      boundToOtherUnit: null,
       device: null,
       activeCount,
       maxDevices: MAX_DEVICES_PER_UNIT,
@@ -147,6 +208,7 @@ export async function registerOrVerifyUnitDevice(
   return {
     allowed: true,
     isRegistered: true,
+    boundToOtherUnit: null,
     device: {
       id: created.id,
       deviceToken: created.deviceToken,

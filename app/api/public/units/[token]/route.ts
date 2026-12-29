@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import prisma from "@/lib/prisma";
+import { auth } from "@/auth";
 import { getWarrantyStatus } from "@/lib/constants";
 import { NO_STORE_HEADERS } from "@/lib/units";
-import { MAX_DEVICES_PER_UNIT } from "@/lib/unit-access";
+import {
+  DEVICE_TOKEN_COOKIE,
+  MAX_DEVICES_PER_UNIT,
+} from "@/lib/unit-access";
 
 export async function GET(
   _request: Request,
@@ -66,6 +71,32 @@ export async function GET(
         },
         { status: 404, headers: NO_STORE_HEADERS }
       );
+    }
+
+    // Isolasi akses: hanya Staff login atau perangkat penghuni terdaftar pada unit ini yang boleh membaca data unit
+    const session = await auth();
+    const isStaff =
+      session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    if (!isStaff) {
+      const cookieStore = await cookies();
+      const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
+      const authorizedDevice = deviceToken
+        ? await prisma.unitDeviceAccess.findFirst({
+            where: { unitId: unit.id, deviceToken },
+            select: { id: true },
+          })
+        : null;
+
+      if (!authorizedDevice) {
+        return NextResponse.json(
+          {
+            error:
+              "Akses ditolak: Anda hanya dapat mengakses data rumah Anda sendiri",
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
     }
 
     const warranty = getWarrantyStatus(unit.bastDate, unit.warrantyDays);

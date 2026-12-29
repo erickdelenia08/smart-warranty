@@ -82,9 +82,22 @@ export async function POST(
     );
 
     if (!result.allowed || !result.device) {
+      if (result.boundToOtherUnit) {
+        return NextResponse.json(
+          {
+            allowed: false,
+            boundToOtherUnit: result.boundToOtherUnit,
+            error: `Perangkat ini terhubung ke Blok ${result.boundToOtherUnit.blockCode}. Anda hanya dapat mengakses halaman rumah Anda sendiri.`,
+            activeCount: result.activeCount,
+            maxDevices: result.maxDevices,
+          },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         {
           allowed: false,
+          boundToOtherUnit: null,
           error: `Batas maksimal ${MAX_DEVICES_PER_UNIT} orang/perangkat untuk unit Blok ${unit.blockCode} sudah penuh.`,
           activeCount: result.activeCount,
           maxDevices: result.maxDevices,

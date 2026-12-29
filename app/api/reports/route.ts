@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import path from "path";
 import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { getWarrantyStatus } from "@/lib/constants";
+import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
 import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
 
 // MIME type foto yang diizinkan & batas ukuran (2 MB)
@@ -117,6 +119,29 @@ export async function POST(request: Request) {
         { error: "Unit properti tidak valid atau tidak ditemukan" },
         { status: 404 }
       );
+    }
+
+    // Isolasi akses: hanya Staff login atau perangkat penghuni terdaftar pada unit ini yang boleh mengirim laporan
+    const session = await auth();
+    const isStaff =
+      session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    if (!isStaff) {
+      const cookieStore = await cookies();
+      const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
+      const authorizedDevice = deviceToken
+        ? await prisma.unitDeviceAccess.findFirst({
+            where: { unitId: unit.id, deviceToken },
+            select: { id: true },
+          })
+        : null;
+
+      if (!authorizedDevice) {
+        return NextResponse.json(
+          { error: "Akses ditolak: Anda hanya dapat mengirim laporan untuk rumah Anda sendiri" },
+          { status: 403 }
+        );
+      }
     }
 
     // 2. Validasi Kategori

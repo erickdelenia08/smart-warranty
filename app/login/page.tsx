@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
-import Link from "next/link";
+import React, { useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signIn } from "next-auth/react";
@@ -15,8 +14,6 @@ import {
   AlertCircle,
   Building2,
   Wrench,
-  Home as HomeIcon,
-  ArrowRight,
 } from "lucide-react";
 
 function LoginForm() {
@@ -25,25 +22,6 @@ function LoginForm() {
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [savedUnit, setSavedUnit] = useState<{
-    token: string;
-    blockCode: string;
-    cluster?: string;
-  } | null>(null);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("smart_warranty_last_unit");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.token && parsed?.blockCode) {
-          setSavedUnit(parsed);
-        }
-      }
-    } catch {
-      // Abaikan error storage
-    }
-  }, []);
 
   const {
     register,
@@ -106,30 +84,6 @@ function LoginForm() {
           Sistem Pemantauan Garansi & Retensi Unit Properti
         </p>
       </div>
-
-      {/* Kembali ke Portal Rumah Penghuni (jika pernah scan QR) */}
-      {savedUnit && (
-        <Link
-          href={`/u/${savedUnit.token}`}
-          className="mb-5 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between gap-2.5 text-emerald-900 hover:bg-emerald-100 transition-colors"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-1.5 rounded-lg bg-emerald-600 text-white shrink-0">
-              <HomeIcon className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-emerald-950 truncate">
-                Kembali ke Portal Rumah Anda
-              </p>
-              <p className="text-[11px] text-emerald-700 truncate">
-                Blok {savedUnit.blockCode}
-                {savedUnit.cluster ? ` • ${savedUnit.cluster}` : ""}
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-emerald-700 shrink-0" />
-        </Link>
-      )}
 
       {/* Demo Account Quick-Fill Section */}
       <div className="mb-6 p-3 bg-slate-50 border border-slate-200 rounded-lg">
