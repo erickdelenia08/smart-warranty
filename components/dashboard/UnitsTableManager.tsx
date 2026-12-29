@@ -19,16 +19,21 @@ import {
   CheckCircle2,
   Users,
   RotateCcw,
+  Cpu,
 } from "lucide-react";
 import type { UnitRowItem } from "@/lib/units";
 import UnitQrModal from "./UnitQrModal";
 import EditUnitOwnerModal from "./EditUnitOwnerModal";
 import RevokeUnitAccessModal from "./RevokeUnitAccessModal";
+import EditUnitSensorModal, {
+  StandbyDeviceOption,
+} from "./EditUnitSensorModal";
 
 export type { UnitRowItem } from "@/lib/units";
 
 interface UnitsTableManagerProps {
   initialUnits: UnitRowItem[];
+  initialStandbyDevices?: StandbyDeviceOption[];
 }
 
 const addUnitFormSchema = z.object({
@@ -57,14 +62,20 @@ const addUnitFormSchema = z.object({
     .number({ message: "Durasi garansi wajib berupa angka" })
     .int("Durasi garansi harus berupa bilangan bulat")
     .positive("Durasi garansi minimal 1 hari"),
+  hasSensor: z.boolean(),
+  deviceId: z.string().optional(),
 });
 
 type AddUnitFormInput = z.infer<typeof addUnitFormSchema>;
 
 export default function UnitsTableManager({
   initialUnits,
+  initialStandbyDevices = [],
 }: UnitsTableManagerProps) {
   const [units, setUnits] = useState<UnitRowItem[]>(initialUnits);
+  const [standbyDevices, setStandbyDevices] = useState<StandbyDeviceOption[]>(
+    initialStandbyDevices
+  );
   const [search, setSearch] = useState("");
 
   // Modals state
@@ -72,6 +83,8 @@ export default function UnitsTableManager({
     useState<UnitRowItem | null>(null);
   const [qrBannerMessage, setQrBannerMessage] = useState<string | null>(null);
   const [selectedUnitForEdit, setSelectedUnitForEdit] =
+    useState<UnitRowItem | null>(null);
+  const [selectedUnitForSensor, setSelectedUnitForSensor] =
     useState<UnitRowItem | null>(null);
   const [selectedUnitForRevoke, setSelectedUnitForRevoke] =
     useState<UnitRowItem | null>(null);
@@ -146,6 +159,8 @@ export default function UnitsTableManager({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<AddUnitFormInput>({
     resolver: zodResolver(addUnitFormSchema),
@@ -156,8 +171,12 @@ export default function UnitsTableManager({
       ownerName: "",
       bastDate: "",
       warrantyDays: 100,
+      hasSensor: false,
+      deviceId: "",
     },
   });
+
+  const addUnitHasSensor = watch("hasSensor");
 
   const onAddUnitSubmit = async (data: AddUnitFormInput) => {
     try {
@@ -167,7 +186,10 @@ export default function UnitsTableManager({
       const res = await fetch("/api/units", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          deviceId: data.hasSensor && data.deviceId ? data.deviceId : null,
+        }),
       });
 
       if (!res.ok) {
@@ -184,6 +206,9 @@ export default function UnitsTableManager({
       const createdUnit = (await res.json()) as UnitRowItem;
 
       setUnits((prev) => [createdUnit, ...prev]);
+      if (data.hasSensor && data.deviceId) {
+        setStandbyDevices((prev) => prev.filter((d) => d.id !== data.deviceId));
+      }
       setIsAddModalOpen(false);
       reset();
 
@@ -198,6 +223,22 @@ export default function UnitsTableManager({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleEditSensorSuccess = (
+    updatedUnit: UnitRowItem,
+    updatedStandbyDevices: StandbyDeviceOption[]
+  ) => {
+    setUnits((prev) =>
+      prev.map((u) => (u.id === updatedUnit.id ? updatedUnit : u))
+    );
+    setStandbyDevices(updatedStandbyDevices);
+    setSelectedUnitForSensor(null);
+    showPageToast(
+      `Status sensor Blok ${updatedUnit.blockCode} diperbarui menjadi ${
+        updatedUnit.hasSensor ? "Memakai Sensor" : "Tanpa Sensor"
+      }.`
+    );
   };
 
   const handleEditOwnerSuccess = (updatedUnit: UnitRowItem) => {
@@ -356,16 +397,33 @@ export default function UnitsTableManager({
                         )}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
-                        {hasActiveDevice ? (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span>{activeDevice?.deviceCode || "IoT Aktif"}</span>
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">
-                            Tanpa Sensor
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {hasActiveDevice ? (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <span>
+                                {activeDevice?.deviceCode || "IoT Aktif"}
+                              </span>
+                            </span>
+                          ) : unit.hasSensor ? (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
+                              <Cpu className="w-3 h-3 text-blue-600" />
+                              <span>Pakai Sensor</span>
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">
+                              Tanpa Sensor
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUnitForSensor(unit)}
+                            title={`Atur status sensor Blok ${unit.blockCode}`}
+                            className="px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition-colors cursor-pointer"
+                          >
+                            Ubah
+                          </button>
+                        </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
@@ -636,6 +694,72 @@ export default function UnitsTableManager({
                 </div>
               </div>
 
+              {/* Opsi Pemakaian Sensor IoT */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <span className="block text-xs font-semibold text-slate-800">
+                  Pemakaian Sensor IoT
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setValue("hasSensor", true)}
+                    className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                      addUnitHasSensor
+                        ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Cpu className="w-3.5 h-3.5" />
+                    <span>Memakai Sensor</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValue("hasSensor", false);
+                      setValue("deviceId", "");
+                    }}
+                    className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                      !addUnitHasSensor
+                        ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                    }`}
+                  >
+                    Tanpa Sensor
+                  </button>
+                </div>
+
+                {addUnitHasSensor && (
+                  <div>
+                    <label
+                      htmlFor="add-unit-sensor-device"
+                      className="block text-[11px] font-medium text-slate-600 mb-1"
+                    >
+                      Pasangkan Kit IoT Standby (Opsional)
+                    </label>
+                    {standbyDevices.length > 0 ? (
+                      <select
+                        id="add-unit-sensor-device"
+                        {...register("deviceId")}
+                        className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                      >
+                        <option value="">
+                          — Pasang perangkat nanti (aktifkan status sensor dulu) —
+                        </option>
+                        {standbyDevices.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.deviceCode} ({d.mode}) — Standby
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className="text-[11px] text-slate-500">
+                        Belum ada kit IoT standby; unit tetap ditandai memakai sensor dan perangkat dapat dipasang nanti.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -680,6 +804,14 @@ export default function UnitsTableManager({
         unit={selectedUnitForEdit}
         onClose={() => setSelectedUnitForEdit(null)}
         onSuccess={handleEditOwnerSuccess}
+      />
+
+      {/* 5b. Modal Atur Status Sensor IoT Unit */}
+      <EditUnitSensorModal
+        unit={selectedUnitForSensor}
+        standbyDevices={standbyDevices}
+        onClose={() => setSelectedUnitForSensor(null)}
+        onSuccess={handleEditSensorSuccess}
       />
 
       {/* 6. Modal Konfirmasi Cabut Hak Akses Penghuni */}

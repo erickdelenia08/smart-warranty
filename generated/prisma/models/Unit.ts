@@ -42,6 +42,7 @@ export type UnitMinAggregateOutputType = {
   qrToken: string | null
   ownerName: string | null
   notificationEmail: string | null
+  hasSensor: boolean | null
   bastDate: Date | null
   warrantyDays: number | null
   createdAt: Date | null
@@ -56,6 +57,7 @@ export type UnitMaxAggregateOutputType = {
   qrToken: string | null
   ownerName: string | null
   notificationEmail: string | null
+  hasSensor: boolean | null
   bastDate: Date | null
   warrantyDays: number | null
   createdAt: Date | null
@@ -70,6 +72,7 @@ export type UnitCountAggregateOutputType = {
   qrToken: number
   ownerName: number
   notificationEmail: number
+  hasSensor: number
   bastDate: number
   warrantyDays: number
   createdAt: number
@@ -94,6 +97,7 @@ export type UnitMinAggregateInputType = {
   qrToken?: true
   ownerName?: true
   notificationEmail?: true
+  hasSensor?: true
   bastDate?: true
   warrantyDays?: true
   createdAt?: true
@@ -108,6 +112,7 @@ export type UnitMaxAggregateInputType = {
   qrToken?: true
   ownerName?: true
   notificationEmail?: true
+  hasSensor?: true
   bastDate?: true
   warrantyDays?: true
   createdAt?: true
@@ -122,6 +127,7 @@ export type UnitCountAggregateInputType = {
   qrToken?: true
   ownerName?: true
   notificationEmail?: true
+  hasSensor?: true
   bastDate?: true
   warrantyDays?: true
   createdAt?: true
@@ -223,6 +229,7 @@ export type UnitGroupByOutputType = {
   qrToken: string
   ownerName: string | null
   notificationEmail: string | null
+  hasSensor: boolean
   bastDate: Date
   warrantyDays: number
   createdAt: Date
@@ -260,6 +267,7 @@ export type UnitWhereInput = {
   qrToken?: Prisma.StringFilter<"Unit"> | string
   ownerName?: Prisma.StringNullableFilter<"Unit"> | string | null
   notificationEmail?: Prisma.StringNullableFilter<"Unit"> | string | null
+  hasSensor?: Prisma.BoolFilter<"Unit"> | boolean
   bastDate?: Prisma.DateTimeFilter<"Unit"> | Date | string
   warrantyDays?: Prisma.IntFilter<"Unit"> | number
   createdAt?: Prisma.DateTimeFilter<"Unit"> | Date | string
@@ -280,6 +288,7 @@ export type UnitOrderByWithRelationInput = {
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrderInput | Prisma.SortOrder
   notificationEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -303,6 +312,7 @@ export type UnitWhereUniqueInput = Prisma.AtLeast<{
   houseType?: Prisma.StringFilter<"Unit"> | string
   ownerName?: Prisma.StringNullableFilter<"Unit"> | string | null
   notificationEmail?: Prisma.StringNullableFilter<"Unit"> | string | null
+  hasSensor?: Prisma.BoolFilter<"Unit"> | boolean
   bastDate?: Prisma.DateTimeFilter<"Unit"> | Date | string
   warrantyDays?: Prisma.IntFilter<"Unit"> | number
   createdAt?: Prisma.DateTimeFilter<"Unit"> | Date | string
@@ -323,6 +333,7 @@ export type UnitOrderByWithAggregationInput = {
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrderInput | Prisma.SortOrder
   notificationEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -345,6 +356,7 @@ export type UnitScalarWhereWithAggregatesInput = {
   qrToken?: Prisma.StringWithAggregatesFilter<"Unit"> | string
   ownerName?: Prisma.StringNullableWithAggregatesFilter<"Unit"> | string | null
   notificationEmail?: Prisma.StringNullableWithAggregatesFilter<"Unit"> | string | null
+  hasSensor?: Prisma.BoolWithAggregatesFilter<"Unit"> | boolean
   bastDate?: Prisma.DateTimeWithAggregatesFilter<"Unit"> | Date | string
   warrantyDays?: Prisma.IntWithAggregatesFilter<"Unit"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Unit"> | Date | string
@@ -359,6 +371,7 @@ export type UnitCreateInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -379,6 +392,7 @@ export type UnitUncheckedCreateInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -399,6 +413,7 @@ export type UnitUpdateInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -419,6 +434,7 @@ export type UnitUncheckedUpdateInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -439,6 +455,7 @@ export type UnitCreateManyInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -453,6 +470,7 @@ export type UnitUpdateManyMutationInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -467,6 +485,7 @@ export type UnitUncheckedUpdateManyInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -481,6 +500,7 @@ export type UnitCountOrderByAggregateInput = {
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrder
   notificationEmail?: Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -499,6 +519,7 @@ export type UnitMaxOrderByAggregateInput = {
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrder
   notificationEmail?: Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -513,6 +534,7 @@ export type UnitMinOrderByAggregateInput = {
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrder
   notificationEmail?: Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -535,6 +557,10 @@ export type UnitScalarRelationFilter = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -639,6 +665,7 @@ export type UnitCreateWithoutDevicesInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -658,6 +685,7 @@ export type UnitUncheckedCreateWithoutDevicesInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -693,6 +721,7 @@ export type UnitUpdateWithoutDevicesInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -712,6 +741,7 @@ export type UnitUncheckedUpdateWithoutDevicesInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -731,6 +761,7 @@ export type UnitCreateWithoutReportsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -750,6 +781,7 @@ export type UnitUncheckedCreateWithoutReportsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -785,6 +817,7 @@ export type UnitUpdateWithoutReportsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -804,6 +837,7 @@ export type UnitUncheckedUpdateWithoutReportsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -823,6 +857,7 @@ export type UnitCreateWithoutSensorLogsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -842,6 +877,7 @@ export type UnitUncheckedCreateWithoutSensorLogsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -877,6 +913,7 @@ export type UnitUpdateWithoutSensorLogsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -896,6 +933,7 @@ export type UnitUncheckedUpdateWithoutSensorLogsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -915,6 +953,7 @@ export type UnitCreateWithoutAiInsightsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -934,6 +973,7 @@ export type UnitUncheckedCreateWithoutAiInsightsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -969,6 +1009,7 @@ export type UnitUpdateWithoutAiInsightsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -988,6 +1029,7 @@ export type UnitUncheckedUpdateWithoutAiInsightsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1007,6 +1049,7 @@ export type UnitCreateWithoutDeviceAccessesInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -1026,6 +1069,7 @@ export type UnitUncheckedCreateWithoutDeviceAccessesInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -1061,6 +1105,7 @@ export type UnitUpdateWithoutDeviceAccessesInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1080,6 +1125,7 @@ export type UnitUncheckedUpdateWithoutDeviceAccessesInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1099,6 +1145,7 @@ export type UnitCreateWithoutNotificationsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -1118,6 +1165,7 @@ export type UnitUncheckedCreateWithoutNotificationsInput = {
   qrToken: string
   ownerName?: string | null
   notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -1153,6 +1201,7 @@ export type UnitUpdateWithoutNotificationsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1172,6 +1221,7 @@ export type UnitUncheckedUpdateWithoutNotificationsInput = {
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1267,6 +1317,7 @@ export type UnitSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   qrToken?: boolean
   ownerName?: boolean
   notificationEmail?: boolean
+  hasSensor?: boolean
   bastDate?: boolean
   warrantyDays?: boolean
   createdAt?: boolean
@@ -1288,6 +1339,7 @@ export type UnitSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   qrToken?: boolean
   ownerName?: boolean
   notificationEmail?: boolean
+  hasSensor?: boolean
   bastDate?: boolean
   warrantyDays?: boolean
   createdAt?: boolean
@@ -1302,6 +1354,7 @@ export type UnitSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   qrToken?: boolean
   ownerName?: boolean
   notificationEmail?: boolean
+  hasSensor?: boolean
   bastDate?: boolean
   warrantyDays?: boolean
   createdAt?: boolean
@@ -1316,13 +1369,14 @@ export type UnitSelectScalar = {
   qrToken?: boolean
   ownerName?: boolean
   notificationEmail?: boolean
+  hasSensor?: boolean
   bastDate?: boolean
   warrantyDays?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "blockCode" | "cluster" | "houseType" | "qrToken" | "ownerName" | "notificationEmail" | "bastDate" | "warrantyDays" | "createdAt" | "updatedAt", ExtArgs["result"]["unit"]>
+export type UnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "blockCode" | "cluster" | "houseType" | "qrToken" | "ownerName" | "notificationEmail" | "hasSensor" | "bastDate" | "warrantyDays" | "createdAt" | "updatedAt", ExtArgs["result"]["unit"]>
 export type UnitInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   devices?: boolean | Prisma.Unit$devicesArgs<ExtArgs>
   reports?: boolean | Prisma.Unit$reportsArgs<ExtArgs>
@@ -1353,6 +1407,7 @@ export type $UnitPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     qrToken: string
     ownerName: string | null
     notificationEmail: string | null
+    hasSensor: boolean
     bastDate: Date
     warrantyDays: number
     createdAt: Date
@@ -1793,6 +1848,7 @@ export interface UnitFieldRefs {
   readonly qrToken: Prisma.FieldRef<"Unit", 'String'>
   readonly ownerName: Prisma.FieldRef<"Unit", 'String'>
   readonly notificationEmail: Prisma.FieldRef<"Unit", 'String'>
+  readonly hasSensor: Prisma.FieldRef<"Unit", 'Boolean'>
   readonly bastDate: Prisma.FieldRef<"Unit", 'DateTime'>
   readonly warrantyDays: Prisma.FieldRef<"Unit", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Unit", 'DateTime'>

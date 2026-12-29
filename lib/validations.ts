@@ -58,9 +58,32 @@ export const createUnitSchema = z.object({
     .int("Durasi garansi harus berupa bilangan bulat")
     .positive("Durasi garansi harus lebih besar dari 0")
     .default(100),
+  hasSensor: z.boolean().optional().default(false),
+  deviceId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
 });
 
 export type CreateUnitInput = z.infer<typeof createUnitSchema>;
+
+export const updateUnitSensorSchema = z
+  .object({
+    hasSensor: z.boolean({
+      error: "Status pemakaian sensor (hasSensor) wajib berupa boolean",
+    }),
+    deviceId: z
+      .string()
+      .trim()
+      .optional()
+      .nullable()
+      .transform((val) => (val && val.length > 0 ? val : null)),
+  })
+  .strict();
+
+export type UpdateUnitSensorInput = z.infer<typeof updateUnitSensorSchema>;
 
 export const updateUnitOwnerSchema = z
   .object({

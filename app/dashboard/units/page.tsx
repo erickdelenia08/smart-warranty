@@ -19,10 +19,17 @@ export default async function DashboardUnitsPage() {
     redirect("/dashboard/reports");
   }
 
-  const rawUnits = await prisma.unit.findMany({
-    include: UNIT_ROW_INCLUDE,
-    orderBy: { blockCode: "asc" },
-  });
+  const [rawUnits, standbyDevices] = await Promise.all([
+    prisma.unit.findMany({
+      include: UNIT_ROW_INCLUDE,
+      orderBy: { blockCode: "asc" },
+    }),
+    prisma.iotDevice.findMany({
+      where: { unitId: null, isActive: true },
+      select: { id: true, deviceCode: true, mode: true },
+      orderBy: { deviceCode: "asc" },
+    }),
+  ]);
 
   const formattedUnits: UnitRowItem[] = rawUnits.map((u) =>
     formatUnitRowItem(u)
@@ -39,7 +46,10 @@ export default async function DashboardUnitsPage() {
         </p>
       </div>
 
-      <UnitsTableManager initialUnits={formattedUnits} />
+      <UnitsTableManager
+        initialUnits={formattedUnits}
+        initialStandbyDevices={standbyDevices}
+      />
     </div>
   );
 }

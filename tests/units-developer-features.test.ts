@@ -14,6 +14,7 @@ import {
   OWNER_NAME_MAX_LENGTH,
   revokeUnitAccessSchema,
   updateUnitOwnerSchema,
+  updateUnitSensorSchema,
 } from "@/lib/validations";
 
 describe("generateUnitQrToken", () => {
@@ -582,5 +583,63 @@ describe("revokeUnitAccessSchema", () => {
       newOwnerName: "c".repeat(OWNER_NAME_MAX_LENGTH + 1),
     });
     assert.equal(tooLong.success, false);
+  });
+});
+
+describe("updateUnitSensorSchema & createUnitSchema hasSensor", () => {
+  it("createUnitSchema default hasSensor=false dan menerima hasSensor=true dengan deviceId opsional", () => {
+    const defaultParsed = createUnitSchema.safeParse({
+      blockCode: "C-01",
+      cluster: "Blok C",
+      houseType: "Tipe 45/90",
+      bastDate: "2026-12-01",
+    });
+    assert.equal(defaultParsed.success, true);
+    if (defaultParsed.success) {
+      assert.equal(defaultParsed.data.hasSensor, false);
+    }
+
+    const withSensor = createUnitSchema.safeParse({
+      blockCode: "C-02",
+      cluster: "Blok C",
+      houseType: "Tipe 45/90",
+      bastDate: "2026-12-01",
+      hasSensor: true,
+      deviceId: "dev-123",
+    });
+    assert.equal(withSensor.success, true);
+    if (withSensor.success) {
+      assert.equal(withSensor.data.hasSensor, true);
+      assert.equal(withSensor.data.deviceId, "dev-123");
+    }
+  });
+
+  it("updateUnitSensorSchema memvalidasi hasSensor boolean secara strict", () => {
+    const onParsed = updateUnitSensorSchema.safeParse({
+      hasSensor: true,
+      deviceId: "dev-02",
+    });
+    assert.equal(onParsed.success, true);
+
+    const offParsed = updateUnitSensorSchema.safeParse({
+      hasSensor: false,
+      deviceId: "",
+    });
+    assert.equal(offParsed.success, true);
+    if (offParsed.success) {
+      assert.equal(offParsed.data.deviceId, null);
+    }
+
+    assert.equal(
+      updateUnitSensorSchema.safeParse({ hasSensor: "yes" }).success,
+      false
+    );
+    assert.equal(
+      updateUnitSensorSchema.safeParse({
+        hasSensor: true,
+        blockCode: "HACK",
+      }).success,
+      false
+    );
   });
 });

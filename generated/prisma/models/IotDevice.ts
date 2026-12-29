@@ -463,10 +463,6 @@ export type EnumDeviceModeFieldUpdateOperationsInput = {
   set?: $Enums.DeviceMode
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
 }

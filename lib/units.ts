@@ -20,6 +20,7 @@ export interface UnitRowItem {
   cluster: string;
   houseType: string;
   ownerName: string | null;
+  hasSensor: boolean;
   bastDate: string; // ISO-8601
   warrantyDays: number;
   qrToken: string;
@@ -44,6 +45,7 @@ export interface RawUnitRecord {
   cluster: string;
   houseType: string;
   ownerName: string | null;
+  hasSensor?: boolean;
   bastDate: Date | string;
   warrantyDays: number;
   qrToken: string;
@@ -165,24 +167,30 @@ export function formatUnitRowItem(
     };
   }
 
+  const formattedDevices = (unit.devices ?? []).map((d) => ({
+    id: d.id,
+    deviceCode: d.deviceCode,
+    mode: d.mode,
+    isActive: d.isActive,
+    lastSeenAt: d.lastSeenAt ? new Date(d.lastSeenAt).toISOString() : null,
+  }));
+
   return {
     id: unit.id,
     blockCode: unit.blockCode,
     cluster: unit.cluster,
     houseType: unit.houseType,
     ownerName: unit.ownerName,
+    hasSensor:
+      unit.hasSensor !== undefined
+        ? Boolean(unit.hasSensor)
+        : formattedDevices.some((d) => d.isActive),
     bastDate: bastDateObj.toISOString(),
     warrantyDays: unit.warrantyDays,
     qrToken: unit.qrToken,
     portalPath: buildUnitPortalPath(unit.qrToken),
     warranty,
-    devices: (unit.devices ?? []).map((d) => ({
-      id: d.id,
-      deviceCode: d.deviceCode,
-      mode: d.mode,
-      isActive: d.isActive,
-      lastSeenAt: d.lastSeenAt ? new Date(d.lastSeenAt).toISOString() : null,
-    })),
+    devices: formattedDevices,
     _count: {
       reports: unit._count?.reports ?? 0,
       sensorLogs: unit._count?.sensorLogs ?? 0,

@@ -68,6 +68,7 @@ model Unit {
   qrToken           String             @unique // Token acak untuk URL QR
   ownerName         String?
   notificationEmail String?
+  hasSensor         Boolean            @default(false)
   bastDate          DateTime // Tanggal serah terima kunci
   warrantyDays Int                @default(100)
   devices        IotDevice[]

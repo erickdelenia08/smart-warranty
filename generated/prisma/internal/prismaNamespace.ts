@@ -1075,6 +1075,7 @@ export const UnitScalarFieldEnum = {
   qrToken: 'qrToken',
   ownerName: 'ownerName',
   notificationEmail: 'notificationEmail',
+  hasSensor: 'hasSensor',
   bastDate: 'bastDate',
   warrantyDays: 'warrantyDays',
   createdAt: 'createdAt',
@@ -1250,6 +1251,13 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -1274,13 +1282,6 @@ export type EnumDeviceModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prism
  * Reference to a field of type 'DeviceMode[]'
  */
 export type ListEnumDeviceModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DeviceMode[]'>
-    
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 

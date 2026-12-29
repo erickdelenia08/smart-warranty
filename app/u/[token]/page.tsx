@@ -129,7 +129,7 @@ export default async function ResidentPortalPage({
   }
 
   const warranty = getWarrantyStatus(unit.bastDate, unit.warrantyDays);
-  const hasActiveDevice = unit.devices.length > 0;
+  const hasActiveDevice = unit.hasSensor || unit.devices.length > 0;
   const latestSensorLog = unit.sensorLogs[0] || null;
   const latestAiInsight = unit.aiInsights[0] || null;
   const unreadNotificationCount = unit.notifications.filter(

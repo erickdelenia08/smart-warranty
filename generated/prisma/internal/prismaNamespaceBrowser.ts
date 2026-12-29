@@ -97,6 +97,7 @@ export const UnitScalarFieldEnum = {
   qrToken: 'qrToken',
   ownerName: 'ownerName',
   notificationEmail: 'notificationEmail',
+  hasSensor: 'hasSensor',
   bastDate: 'bastDate',
   warrantyDays: 'warrantyDays',
   createdAt: 'createdAt',

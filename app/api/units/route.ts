@@ -155,20 +155,60 @@ export async function POST(request: Request) {
       }
     }
 
-    const newUnit = await prisma.unit.create({
-      data: {
-        blockCode: data.blockCode,
-        cluster: data.cluster,
-        houseType: data.houseType,
-        qrToken,
-        ownerName: normalizeOwnerName(data.ownerName),
-        bastDate: data.bastDate,
-        warrantyDays: data.warrantyDays,
-      },
-      include: UNIT_ROW_INCLUDE,
+    // Jika memakai sensor dan memilih perangkat IoT standby, validasi ketersediaan perangkat
+    if (data.hasSensor && data.deviceId) {
+      const standbyDevice = await prisma.iotDevice.findUnique({
+        where: { id: data.deviceId },
+        select: { id: true, unitId: true },
+      });
+
+      if (!standbyDevice) {
+        return NextResponse.json(
+          { error: "Perangkat IoT yang dipilih tidak ditemukan" },
+          { status: 404, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      if (standbyDevice.unitId) {
+        return NextResponse.json(
+          { error: "Perangkat IoT yang dipilih sudah terpasang di unit lain" },
+          { status: 409, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
+    const newUnit = await prisma.$transaction(async (tx) => {
+      const created = await tx.unit.create({
+        data: {
+          blockCode: data.blockCode,
+          cluster: data.cluster,
+          houseType: data.houseType,
+          qrToken,
+          ownerName: normalizeOwnerName(data.ownerName),
+          hasSensor: data.hasSensor,
+          bastDate: data.bastDate,
+          warrantyDays: data.warrantyDays,
+        },
+      });
+
+      if (data.hasSensor && data.deviceId) {
+        await tx.iotDevice.update({
+          where: { id: data.deviceId },
+          data: {
+            unitId: created.id,
+            isActive: true,
+          },
+        });
+      }
+
+      return tx.unit.findUniqueOrThrow({
+        where: { id: created.id },
+        include: UNIT_ROW_INCLUDE,
+      });
     });
 
     revalidatePath("/dashboard/units");
+    revalidatePath("/dashboard/iot");
     revalidatePath(buildUnitPortalPath(newUnit.qrToken));
 
     return NextResponse.json(formatUnitRowItem(newUnit), {
