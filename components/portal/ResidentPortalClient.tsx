@@ -362,10 +362,11 @@ export default function ResidentPortalClient({
                 <button
                   type="button"
                   onClick={handleInstallPwa}
+                  title="Opsional (tidak wajib) — disarankan untuk pengguna iPhone agar notifikasi HP dapat aktif"
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Simpan Aplikasi</span>
+                  <span>Simpan ke Layar Utama (Opsional)</span>
                 </button>
               )}
 

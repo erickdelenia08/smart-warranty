@@ -450,42 +450,50 @@ export default function ResidentPreferencesCard({
           </div>
 
           {/* 3. Simpan Alamat Web (Remember Me + PWA) & Lepas Perangkat */}
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {!isStandalone && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (canInstallPwa) {
-                      onInstallPwa();
-                    } else {
-                      setShowIosHint((v) => !v);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Simpan ke Layar Utama</span>
-                </button>
-              )}
-              <span className="text-[10px] text-emerald-700 font-medium">
-                ✓ Alamat rumah tersimpan di perangkat ini
-              </span>
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {!isStandalone && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (canInstallPwa) {
+                        onInstallPwa();
+                      } else {
+                        setShowIosHint((v) => !v);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Simpan ke Layar Utama (Opsional)</span>
+                  </button>
+                )}
+                <span className="text-[10px] text-emerald-700 font-medium">
+                  ✓ Alamat rumah tersimpan di perangkat ini
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLeave}
+                disabled={leaving}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 hover:text-red-700 hover:underline cursor-pointer"
+              >
+                {leaving ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <LogOut className="w-3 h-3" />
+                )}
+                <span>Lepas Perangkat</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLeave}
-              disabled={leaving}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 hover:text-red-700 hover:underline cursor-pointer"
-            >
-              {leaving ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                <LogOut className="w-3 h-3" />
-              )}
-              <span>Lepas Perangkat</span>
-            </button>
+            {!isStandalone && (
+              <p className="text-[10px] text-slate-500 leading-snug">
+                Simpan ke Layar Utama bersifat <strong>tidak wajib</strong>, namun <strong>disarankan untuk pengguna iPhone</strong> agar notifikasi HP dapat aktif.
+              </p>
+            )}
           </div>
 
           {showIosHint && (
