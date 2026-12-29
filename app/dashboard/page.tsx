@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
-import { DAMAGE_CATEGORIES } from "@/lib/constants";
+import { DAMAGE_CATEGORIES, getDamageCategoryLabel } from "@/lib/constants";
 import { DamageCategory, ReportStatus } from "@/generated/prisma/enums";
 import CategoryDistributionChart from "@/components/dashboard/CategoryDistributionChart";
 import AiDeveloperPanel from "@/components/dashboard/AiDeveloperPanel";
@@ -253,7 +253,7 @@ export default async function DashboardOverviewPage() {
                         Blok {report.unit.blockCode}
                       </td>
                       <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
-                        {DAMAGE_CATEGORIES[report.category]?.label || report.category}
+                        {getDamageCategoryLabel(report.category, report.customCategory)}
                       </td>
                       <td className="py-3 px-4 text-slate-600 max-w-xs truncate">
                         {report.subIssues}

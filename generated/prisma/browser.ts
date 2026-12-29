@@ -47,3 +47,13 @@ export type SensorLog = Prisma.SensorLogModel
  * 
  */
 export type AiRecommendation = Prisma.AiRecommendationModel
+/**
+ * Model UnitDeviceAccess
+ * 
+ */
+export type UnitDeviceAccess = Prisma.UnitDeviceAccessModel
+/**
+ * Model UnitNotification
+ * 
+ */
+export type UnitNotification = Prisma.UnitNotificationModel

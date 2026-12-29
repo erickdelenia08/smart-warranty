@@ -17,6 +17,8 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  Users,
+  RotateCcw,
 } from "lucide-react";
 import type { UnitRowItem } from "@/lib/units";
 import UnitQrModal from "./UnitQrModal";
@@ -82,6 +84,32 @@ export default function UnitsTableManager({
   // Add unit form state
   const [addError, setAddError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resettingUnitId, setResettingUnitId] = useState<string | null>(null);
+
+  const handleResetUnitAccess = async (unitId: string, blockCode: string) => {
+    const ok = window.confirm(
+      `Reset seluruh slot perangkat penghuni pada Blok ${blockCode}? Semua perangkat penghuni harus scan QR ulang.`
+    );
+    if (!ok) return;
+
+    try {
+      setResettingUnitId(unitId);
+      const res = await fetch(`/api/units/${unitId}/access`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setUnits((prev) =>
+          prev.map((u) =>
+            u.id === unitId
+              ? { ...u, _count: { ...u._count, deviceAccesses: 0 } }
+              : u
+          )
+        );
+      }
+    } finally {
+      setResettingUnitId(null);
+    }
+  };
 
   const showPageToast = (message: string) => {
     if (toastTimerRef.current) {
@@ -269,6 +297,7 @@ export default function UnitsTableManager({
                 <th className="py-3 px-4">Tanggal BAST</th>
                 <th className="py-3 px-4">Sisa Garansi</th>
                 <th className="py-3 px-4">Status Kit IoT</th>
+                <th className="py-3 px-4">Akses Penghuni</th>
                 <th className="py-3 px-4">Laporan</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
@@ -276,7 +305,7 @@ export default function UnitsTableManager({
             <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
               {filteredUnits.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Tidak ditemukan data unit perumahan.
                   </td>
                 </tr>
@@ -337,6 +366,39 @@ export default function UnitsTableManager({
                             Tanpa Sensor
                           </span>
                         )}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                              (unit._count.deviceAccesses ?? 0) >= 4
+                                ? "bg-amber-50 text-amber-800 border-amber-200"
+                                : "bg-slate-50 text-slate-700 border-slate-200"
+                            }`}
+                          >
+                            <Users className="w-3 h-3" />
+                            <span>{unit._count.deviceAccesses ?? 0}/4</span>
+                          </span>
+                          {(unit._count.deviceAccesses ?? 0) > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleResetUnitAccess(unit.id, unit.blockCode)
+                              }
+                              disabled={resettingUnitId === unit.id}
+                              title="Reset akses perangkat unit ini"
+                              className="p-1 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors cursor-pointer"
+                            >
+                              <RotateCcw
+                                className={`w-3.5 h-3.5 ${
+                                  resettingUnitId === unit.id
+                                    ? "animate-spin"
+                                    : ""
+                                }`}
+                              />
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className="text-xs font-semibold px-2 py-0.5 bg-slate-100 rounded-md text-slate-700">

@@ -116,14 +116,20 @@ export async function POST(
         ? normalizeOwnerName(validation.data.newOwnerName)
         : null;
 
-    const updatedUnit = await prisma.unit.update({
-      where: { id },
-      data: {
-        qrToken: newQrToken,
-        ownerName: nextOwnerName,
-      },
-      include: UNIT_ROW_INCLUDE,
-    });
+    const [, updatedUnit] = await prisma.$transaction([
+      prisma.unitDeviceAccess.deleteMany({
+        where: { unitId: id },
+      }),
+      prisma.unit.update({
+        where: { id },
+        data: {
+          qrToken: newQrToken,
+          ownerName: nextOwnerName,
+          notificationEmail: null,
+        },
+        include: UNIT_ROW_INCLUDE,
+      }),
+    ]);
 
     revalidatePath("/dashboard/units");
     revalidatePath(buildUnitPortalPath(oldQrToken));

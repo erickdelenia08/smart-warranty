@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getWarrantyStatus } from "@/lib/constants";
 import { NO_STORE_HEADERS } from "@/lib/units";
+import { MAX_DEVICES_PER_UNIT } from "@/lib/unit-access";
 
 export async function GET(
   _request: Request,
@@ -45,6 +46,15 @@ export async function GET(
         reports: {
           orderBy: { createdAt: "desc" },
         },
+        notifications: {
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        },
+        _count: {
+          select: {
+            deviceAccesses: true,
+          },
+        },
       },
     });
 
@@ -62,6 +72,9 @@ export async function GET(
     const hasActiveDevice = unit.devices.length > 0;
     const latestSensorLog = unit.sensorLogs[0] || null;
     const latestAiInsight = unit.aiInsights[0] || null;
+    const unreadNotificationCount = unit.notifications.filter(
+      (n) => !n.isRead
+    ).length;
 
     return NextResponse.json(
       {
@@ -71,6 +84,7 @@ export async function GET(
           cluster: unit.cluster,
           houseType: unit.houseType,
           ownerName: unit.ownerName,
+          notificationEmail: unit.notificationEmail,
           bastDate: unit.bastDate,
           warrantyDays: unit.warrantyDays,
           qrToken: unit.qrToken,
@@ -81,6 +95,12 @@ export async function GET(
         latestSensorLog,
         latestAiInsight,
         reports: unit.reports,
+        notifications: unit.notifications,
+        unreadNotificationCount,
+        accessSummary: {
+          activeCount: unit._count.deviceAccesses,
+          maxDevices: MAX_DEVICES_PER_UNIT,
+        },
       },
       { headers: NO_STORE_HEADERS }
     );

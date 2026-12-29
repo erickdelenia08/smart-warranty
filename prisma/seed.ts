@@ -7,6 +7,7 @@ import {
   ReportStatus,
   ServiceType,
   DeviceMode,
+  NotificationType,
 } from "../generated/prisma/enums";
 import { evaluateSensorAlert } from "../lib/constants";
 
@@ -342,6 +343,50 @@ async function main() {
     },
   });
   console.log(`✅ AI Recommendation awal siap untuk Unit A-01 (Risk: ${aiRec.riskScore})`);
+
+  // 7. Contoh Notifikasi Awal untuk Unit A-01
+  await prisma.unitNotification.upsert({
+    where: { id: "seed-notif-01" },
+    update: {
+      unitId: unitA01.id,
+      type: NotificationType.AI_RECOMMENDATION,
+      title: "Anomali Sensor • Blok A-01",
+      body: "Suhu 33.2°C, Lembap 78%, Gas 240 ppm — 1 rekomendasi baru (klik untuk melihat selengkapnya)",
+      isRead: false,
+      createdAt: new Date(now.getTime() - 30 * 60 * 1000),
+    },
+    create: {
+      id: "seed-notif-01",
+      unitId: unitA01.id,
+      type: NotificationType.AI_RECOMMENDATION,
+      title: "Anomali Sensor • Blok A-01",
+      body: "Suhu 33.2°C, Lembap 78%, Gas 240 ppm — 1 rekomendasi baru (klik untuk melihat selengkapnya)",
+      isRead: false,
+      createdAt: new Date(now.getTime() - 30 * 60 * 1000),
+    },
+  });
+
+  await prisma.unitNotification.upsert({
+    where: { id: "seed-notif-02" },
+    update: {
+      unitId: unitA01.id,
+      type: NotificationType.REPORT_UPDATE,
+      title: "Update Perbaikan • Blok A-01",
+      body: "Laporan Dinding kini berstatus: Diproses — Sudah dijadwalkan teknisi untuk penambalan plamir dan pengecatan ulang.",
+      isRead: false,
+      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+    },
+    create: {
+      id: "seed-notif-02",
+      unitId: unitA01.id,
+      type: NotificationType.REPORT_UPDATE,
+      title: "Update Perbaikan • Blok A-01",
+      body: "Laporan Dinding kini berstatus: Diproses — Sudah dijadwalkan teknisi untuk penambalan plamir dan pengecatan ulang.",
+      isRead: false,
+      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+    },
+  });
+  console.log(`✅ 2 Notifikasi awal siap untuk Unit A-01`);
 
   console.log("✨ Seeding selesai dengan sukses!");
 }

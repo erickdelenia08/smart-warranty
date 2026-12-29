@@ -6,7 +6,7 @@ import {
   ReportStatus,
   ServiceType,
 } from "@/generated/prisma/enums";
-import { DAMAGE_CATEGORIES } from "@/lib/constants";
+import { getDamageCategoryLabel } from "@/lib/constants";
 import {
   BrickWall,
   Grid,
@@ -14,6 +14,7 @@ import {
   PanelTop,
   AppWindow,
   Droplets,
+  PlusCircle,
   Clock,
   Wrench,
   CheckCircle2,
@@ -33,11 +34,13 @@ const CATEGORY_ICONS: Record<
   PLAFON: PanelTop,
   JENDELA: AppWindow,
   SANITASI: Droplets,
+  LAINNYA: PlusCircle,
 };
 
 export interface ReportItem {
   id: string;
   category: DamageCategory;
+  customCategory?: string | null;
   subIssues: string;
   description: string | null;
   photoUrl: string | null;
@@ -97,7 +100,10 @@ export default function ReportHistoryList({
       {reports.map((report) => {
         const CategoryIcon =
           CATEGORY_ICONS[report.category] || FileText;
-        const categoryMeta = DAMAGE_CATEGORIES[report.category];
+        const categoryLabel = getDamageCategoryLabel(
+          report.category,
+          report.customCategory
+        );
 
         // Status badge functional colors:
         // merah (red) untuk Menunggu, kuning (amber) untuk Diproses, hijau (emerald) untuk Selesai
@@ -142,7 +148,7 @@ export default function ReportHistoryList({
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 leading-tight">
-                    {categoryMeta?.label || report.category}
+                    {categoryLabel}
                   </h4>
                   <span className="text-[10px] text-slate-400">
                     {formatDate(report.createdAt)}

@@ -29,6 +29,7 @@ export interface UnitRowItem {
   _count: {
     reports: number;
     sensorLogs: number;
+    deviceAccesses?: number;
   };
 }
 
@@ -56,6 +57,7 @@ export interface RawUnitRecord {
   _count?: {
     reports: number;
     sensorLogs: number;
+    deviceAccesses?: number;
   };
 }
 
@@ -78,6 +80,7 @@ export const UNIT_ROW_INCLUDE = {
     select: {
       reports: true,
       sensorLogs: true,
+      deviceAccesses: true,
     },
   },
 } as const;
@@ -183,6 +186,9 @@ export function formatUnitRowItem(
     _count: {
       reports: unit._count?.reports ?? 0,
       sensorLogs: unit._count?.sensorLogs ?? 0,
+      ...(unit._count?.deviceAccesses !== undefined
+        ? { deviceAccesses: unit._count.deviceAccesses }
+        : {}),
     },
   };
 }

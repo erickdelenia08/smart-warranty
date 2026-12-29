@@ -1,0 +1,434 @@
+import nodemailer from "nodemailer";
+import * as webpush from "web-push";
+import prisma from "./prisma";
+import { getDamageCategoryLabel } from "./constants";
+import {
+  DamageCategory,
+  NotificationType,
+  ReportStatus,
+} from "@/generated/prisma/enums";
+
+export interface SensorReadingSummary {
+  temperature: number;
+  humidity: number;
+  gasLevel: number;
+  lightLux?: number;
+  alertLevel?: string;
+}
+
+export interface WebPushPayload {
+  title: string;
+  body: string;
+  url: string;
+  tag?: string;
+}
+
+/**
+ * Format notifikasi singkat untuk anomali sensor di HP:
+ * Menampilkan angka sensor utama + tulisan "1 rekomendasi baru (klik untuk melihat selengkapnya)"
+ */
+export function formatAnomalyPushBody(sensor?: SensorReadingSummary | null): string {
+  if (!sensor) {
+    return "1 rekomendasi baru (klik untuk melihat selengkapnya)";
+  }
+  const temp = sensor.temperature.toFixed(1);
+  const hum = sensor.humidity.toFixed(0);
+  const gas = sensor.gasLevel.toFixed(0);
+  return `Suhu ${temp}°C, Lembap ${hum}%, Gas ${gas} ppm — 1 rekomendasi baru (klik untuk melihat selengkapnya)`;
+}
+
+function getAppBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.AUTH_URL ||
+    process.env.NEXTAUTH_URL ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
+}
+
+function configureVapid(): boolean {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const subject =
+    process.env.VAPID_SUBJECT || "mailto:admin@smart-warranty.local";
+
+  if (!publicKey || !privateKey) {
+    return false;
+  }
+
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  return true;
+}
+
+/**
+ * Mengirim Web Push Notification ke semua perangkat yang mengaktifkan notifikasi pada unit.
+ */
+export async function sendUnitWebPush(
+  unitId: string,
+  payload: WebPushPayload
+): Promise<{ sent: number; failed: number; skipped?: boolean }> {
+  if (!configureVapid()) {
+    console.warn("[WebPush] VAPID keys belum diatur di .env — pengiriman push dilewati.");
+    return { sent: 0, failed: 0, skipped: true };
+  }
+
+  const devices = await prisma.unitDeviceAccess.findMany({
+    where: {
+      unitId,
+      pushEndpoint: { not: null },
+      pushP256dh: { not: null },
+      pushAuth: { not: null },
+    },
+  });
+
+  if (devices.length === 0) {
+    return { sent: 0, failed: 0 };
+  }
+
+  const serialized = JSON.stringify({
+    title: payload.title,
+    body: payload.body,
+    url: payload.url,
+    tag: payload.tag || `smart-warranty-${unitId}`,
+  });
+
+  let sent = 0;
+  let failed = 0;
+
+  await Promise.all(
+    devices.map(async (dev) => {
+      if (!dev.pushEndpoint || !dev.pushP256dh || !dev.pushAuth) return;
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: dev.pushEndpoint,
+            keys: {
+              p256dh: dev.pushP256dh,
+              auth: dev.pushAuth,
+            },
+          },
+          serialized
+        );
+        sent += 1;
+      } catch (err: unknown) {
+        failed += 1;
+        const statusCode =
+          typeof err === "object" && err !== null && "statusCode" in err
+            ? Number((err as { statusCode?: number }).statusCode)
+            : 0;
+
+        // Bersihkan subscription yang sudah kedaluwarsa/dicabut browser
+        if (statusCode === 404 || statusCode === 410) {
+          await prisma.unitDeviceAccess
+            .update({
+              where: { id: dev.id },
+              data: {
+                pushEndpoint: null,
+                pushP256dh: null,
+                pushAuth: null,
+              },
+            })
+            .catch(() => {});
+        } else {
+          console.warn(`[WebPush Error device=${dev.id}]:`, err);
+        }
+      }
+    })
+  );
+
+  return { sent, failed };
+}
+
+/**
+ * Mengirim Web Push test ke satu perangkat spesifik (tombol "Tes Notifikasi").
+ */
+export async function sendSingleDeviceTestPush(
+  deviceId: string,
+  payload: WebPushPayload
+): Promise<{ ok: boolean; error?: string }> {
+  if (!configureVapid()) {
+    return { ok: false, error: "VAPID keys belum dikonfigurasi di server." };
+  }
+
+  const dev = await prisma.unitDeviceAccess.findUnique({
+    where: { id: deviceId },
+  });
+
+  if (!dev || !dev.pushEndpoint || !dev.pushP256dh || !dev.pushAuth) {
+    return { ok: false, error: "Perangkat ini belum mengaktifkan notifikasi HP." };
+  }
+
+  try {
+    await webpush.sendNotification(
+      {
+        endpoint: dev.pushEndpoint,
+        keys: {
+          p256dh: dev.pushP256dh,
+          auth: dev.pushAuth,
+        },
+      },
+      JSON.stringify(payload)
+    );
+    return { ok: true };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Gagal mengirim push test";
+    return { ok: false, error: msg };
+  }
+}
+
+export interface RecommendationEmailPayload {
+  blockCode: string;
+  cluster: string;
+  qrToken: string;
+  riskScore: number;
+  residentAdvice: string;
+  sensorSummary?: string;
+}
+
+/**
+ * Mengirim email rekomendasi ke seluruh alamat email penghuni yang terdaftar di unit.
+ * Menggunakan SMTP (misal Gmail App Password) via Nodemailer.
+ * Jika SMTP belum diisi di .env, mencatat log aman tanpa menggagalkan proses.
+ */
+export async function sendRecommendationEmail(
+  rawRecipients: string[],
+  payload: RecommendationEmailPayload
+): Promise<{ sent: number; simulated?: boolean }> {
+  const recipients = Array.from(
+    new Set(
+      rawRecipients
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e.includes("@"))
+    )
+  );
+
+  if (recipients.length === 0) {
+    return { sent: 0 };
+  }
+
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
+  const smtpFrom =
+    process.env.SMTP_FROM ||
+    (smtpUser ? `Smart Warranty <${smtpUser}>` : "Smart Warranty <no-reply@smart-warranty.local>");
+
+  const healthScore = Math.max(0, 100 - payload.riskScore);
+  const portalUrl = `${getAppBaseUrl()}/u/${payload.qrToken}?tab=iot`;
+  const subject = `[Smart Warranty] Rekomendasi Kondisi Rumah — Blok ${payload.blockCode}`;
+
+  const textBody = [
+    `Halo Penghuni Blok ${payload.blockCode} (${payload.cluster}),`,
+    "",
+    payload.sensorSummary
+      ? `Pembacaan Sensor Terbaru: ${payload.sensorSummary}`
+      : "",
+    `Skor Kesehatan Rumah: ${healthScore}/100`,
+    "",
+    "Rekomendasi Perawatan:",
+    payload.residentAdvice,
+    "",
+    `Lihat detail selengkapnya di portal rumah Anda: ${portalUrl}`,
+    "",
+    "— Smart Warranty Retention Kit System",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const htmlBody = `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0f172a; color: #ffffff; padding: 18px 24px;">
+        <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #34d399; font-weight: bold;">Smart Warranty Portal</div>
+        <h2 style="margin: 6px 0 0; font-size: 18px;">Rekomendasi Baru — Blok ${payload.blockCode}</h2>
+      </div>
+      <div style="padding: 20px 24px; background: #ffffff;">
+        <p style="margin-top: 0; font-size: 14px;">Halo Penghuni <strong>Blok ${payload.blockCode}</strong> (${payload.cluster}),</p>
+        ${
+          payload.sensorSummary
+            ? `<div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"><strong>Kondisi Sensor:</strong> ${payload.sensorSummary}</div>`
+            : ""
+        }
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 8px; margin-bottom: 16px;">
+          <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">Skor Kesehatan Rumah: <strong style="color: #0f172a;">${healthScore}/100</strong></div>
+          <div style="font-size: 14px; line-height: 1.6; color: #334155;">${payload.residentAdvice}</div>
+        </div>
+        <a href="${portalUrl}" style="display: inline-block; background: #0f172a; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: bold;">Lihat Selengkapnya di Portal Rumah</a>
+      </div>
+      <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 24px; font-size: 11px; color: #94a3b8;">
+        Smart Warranty Retention Kit System &bull; Notifikasi Otomatis
+      </div>
+    </div>
+  `;
+
+  if (!smtpUser || !smtpPass) {
+    console.info(
+      `[Email Preview — SMTP belum dikonfigurasi] To: ${recipients.join(", ")} | Subject: ${subject}`
+    );
+    return { sent: 0, simulated: true };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+
+    await transporter.sendMail({
+      from: smtpFrom,
+      to: recipients.join(", "),
+      subject,
+      text: textBody,
+      html: htmlBody,
+    });
+
+    return { sent: recipients.length };
+  } catch (err) {
+    console.error("[Email Send Error]:", err);
+    return { sent: 0 };
+  }
+}
+
+/**
+ * Orkestrasi notifikasi anomali sensor + rekomendasi baru:
+ * 1) Simpan ke UnitNotification (ikon lonceng)
+ * 2) Kirim Web Push singkat ke HP penghuni
+ * 3) Kirim email rekomendasi ke seluruh email terdaftar di unit
+ */
+export async function notifyUnitAnomalyAndRecommendation(
+  unitId: string,
+  sensorLog: SensorReadingSummary | null,
+  aiRec: { id?: string; riskScore: number; residentAdvice: string }
+) {
+  const unit = await prisma.unit.findUnique({
+    where: { id: unitId },
+    include: {
+      deviceAccesses: {
+        select: { email: true },
+      },
+    },
+  });
+
+  if (!unit) return;
+
+  const isAnomaly = Boolean(sensorLog);
+  const title = isAnomaly
+    ? `Anomali Sensor • Blok ${unit.blockCode}`
+    : `Rekomendasi Baru • Blok ${unit.blockCode}`;
+  const body = formatAnomalyPushBody(sensorLog);
+
+  // 1. Simpan notifikasi in-app (lonceng)
+  await prisma.unitNotification.create({
+    data: {
+      unitId: unit.id,
+      type: isAnomaly
+        ? NotificationType.SENSOR_ANOMALY
+        : NotificationType.AI_RECOMMENDATION,
+      title,
+      body,
+      metaJson: JSON.stringify({
+        riskScore: aiRec.riskScore,
+        recommendationId: aiRec.id || null,
+        sensor: sensorLog || null,
+      }),
+    },
+  });
+
+  // 2. Kirim Web Push singkat ke HP
+  await sendUnitWebPush(unit.id, {
+    title,
+    body,
+    url: `/u/${unit.qrToken}?tab=iot`,
+    tag: `unit-anomaly-${unit.id}`,
+  });
+
+  // 3. Kirim email rekomendasi ke semua email terdaftar pada unit (unit.notificationEmail + perangkat)
+  const emails = [
+    ...(unit.notificationEmail ? [unit.notificationEmail] : []),
+    ...unit.deviceAccesses
+      .map((d) => d.email)
+      .filter((e): e is string => Boolean(e && e.trim())),
+  ];
+
+  const sensorSummary = sensorLog
+    ? `Suhu ${sensorLog.temperature.toFixed(1)}°C, Kelembapan ${sensorLog.humidity.toFixed(0)}%, Gas ${sensorLog.gasLevel.toFixed(0)} ppm`
+    : undefined;
+
+  if (emails.length > 0) {
+    await sendRecommendationEmail(emails, {
+      blockCode: unit.blockCode,
+      cluster: unit.cluster,
+      qrToken: unit.qrToken,
+      riskScore: aiRec.riskScore,
+      residentAdvice: aiRec.residentAdvice,
+      sensorSummary,
+    });
+  }
+}
+
+const STATUS_LABELS: Record<ReportStatus, string> = {
+  PENDING: "Menunggu",
+  IN_PROGRESS: "Diproses",
+  RESOLVED: "Selesai",
+};
+
+/**
+ * Orkestrasi notifikasi perubahan status perbaikan laporan:
+ * 1) Simpan ke UnitNotification (ikon lonceng)
+ * 2) Kirim Web Push ke HP penghuni
+ */
+export async function notifyUnitReportStatusUpdate(
+  unitId: string,
+  report: {
+    id: string;
+    category: DamageCategory;
+    customCategory?: string | null;
+    status: ReportStatus;
+    repairNote: string | null;
+  }
+) {
+  const unit = await prisma.unit.findUnique({
+    where: { id: unitId },
+    select: { id: true, blockCode: true, qrToken: true },
+  });
+
+  if (!unit) return;
+
+  const categoryLabel = getDamageCategoryLabel(
+    report.category,
+    report.customCategory
+  );
+  const statusLabel = STATUS_LABELS[report.status] || report.status;
+  const shortNote = report.repairNote?.trim()
+    ? ` — ${report.repairNote.trim().slice(0, 90)}`
+    : "";
+
+  const title = `Update Perbaikan • Blok ${unit.blockCode}`;
+  const body = `Laporan ${categoryLabel} kini berstatus: ${statusLabel}${shortNote}`;
+
+  await prisma.unitNotification.create({
+    data: {
+      unitId: unit.id,
+      type: NotificationType.REPORT_UPDATE,
+      title,
+      body,
+      metaJson: JSON.stringify({
+        reportId: report.id,
+        status: report.status,
+        category: report.category,
+      }),
+    },
+  });
+
+  await sendUnitWebPush(unit.id, {
+    title,
+    body,
+    url: `/u/${unit.qrToken}?tab=history`,
+    tag: `unit-report-${report.id}`,
+  });
+}
