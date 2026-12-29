@@ -187,8 +187,9 @@ export interface RecommendationEmailPayload {
 
 /**
  * Mengirim email rekomendasi ke seluruh alamat email penghuni yang terdaftar di unit.
- * Prioritas 1: Brevo Transactional Email HTTP API (HTTPS port 443 — tembus firewall Wi-Fi & Vercel).
- * Prioritas 2: SMTP via Nodemailer (Gmail App Password / SMTP umum).
+ * Prioritas 1: Resend HTTP API (HTTPS port 443 — paling simpel tanpa form alamat perusahaan).
+ * Prioritas 2: Brevo Transactional Email HTTP API (HTTPS port 443 — 300 email/hari ke email mana saja).
+ * Prioritas 3: SMTP via Nodemailer (Gmail App Password / SMTP umum).
  * Fallback aman: mencatat preview di log server jika belum ada kredensial email.
  */
 export async function sendRecommendationEmail(
@@ -197,7 +198,7 @@ export async function sendRecommendationEmail(
 ): Promise<{
   sent: number;
   simulated?: boolean;
-  provider?: "brevo" | "smtp";
+  provider?: "resend" | "brevo" | "smtp";
   error?: string;
 }> {
   const recipients = Array.from(
@@ -211,6 +212,11 @@ export async function sendRecommendationEmail(
   if (recipients.length === 0) {
     return { sent: 0 };
   }
+
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const resendFrom =
+    process.env.RESEND_FROM?.trim() ||
+    "Smart Warranty <onboarding@resend.dev>";
 
   const brevoApiKey = process.env.BREVO_API_KEY?.trim();
   const brevoSenderEmail =
@@ -275,7 +281,45 @@ export async function sendRecommendationEmail(
     </div>
   `;
 
-  // Prioritas 1: Brevo HTTP API (HTTPS port 443)
+  // Prioritas 1: Resend HTTP API (HTTPS port 443)
+  if (resendApiKey) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${resendApiKey}`,
+        },
+        body: JSON.stringify({
+          from: resendFrom,
+          to: recipients,
+          subject,
+          html: htmlBody,
+          text: textBody,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        console.error(`[Resend Email Error]: ${res.status} ${errBody}`);
+        return {
+          sent: 0,
+          provider: "resend",
+          error: `Resend API gagal (${res.status}): ${errBody.slice(0, 220)}`,
+        };
+      }
+
+      return { sent: recipients.length, provider: "resend" };
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Gagal menghubungi Resend API";
+      console.error("[Resend Email Exception]:", err);
+      return { sent: 0, provider: "resend", error: msg };
+    }
+  }
+
+  // Prioritas 2: Brevo HTTP API (HTTPS port 443)
   if (brevoApiKey) {
     if (!brevoSenderEmail) {
       return {

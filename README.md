@@ -52,7 +52,11 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY="your-vapid-public-key"
 VAPID_PRIVATE_KEY="your-vapid-private-key"
 VAPID_SUBJECT="mailto:admin@smart-warranty.local"
 
-# Opsional: Email Rekomendasi via Brevo HTTP API (disarankan — gratis 300 email/hari, tembus firewall Wi-Fi & Vercel)
+# Opsional: Email Rekomendasi via Resend HTTP API (paling simpel — gratis 3.000 email/bulan, HTTPS port 443)
+# RESEND_API_KEY="re_..."
+# RESEND_FROM="Smart Warranty <onboarding@resend.dev>"
+
+# Opsional: Email Rekomendasi via Brevo HTTP API (gratis 300 email/hari ke email mana saja, HTTPS port 443)
 # BREVO_API_KEY="xkeysib-..."
 # BREVO_SENDER_EMAIL="email-terdaftar-brevo@gmail.com"
 # BREVO_SENDER_NAME="Smart Warranty"

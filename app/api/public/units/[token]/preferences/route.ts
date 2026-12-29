@@ -206,13 +206,20 @@ export async function POST(
       return NextResponse.json({ error: result.error }, { status: 502 });
     }
 
+    const providerLabel =
+      result.provider === "resend"
+        ? "via Resend"
+        : result.provider === "brevo"
+        ? "via Brevo HTTP API"
+        : "via SMTP";
+
     return NextResponse.json({
       success: true,
       simulated: Boolean(result.simulated),
       provider: result.provider || null,
       message: result.simulated
-        ? `Email uji coba ke ${targetEmail} dicatat di log server (BREVO_API_KEY / SMTP belum diisi di .env).`
-        : `Email rekomendasi berhasil dikirim ke ${targetEmail} (${result.provider === "brevo" ? "via Brevo HTTP API" : "via SMTP"}).`,
+        ? `Email uji coba ke ${targetEmail} dicatat di log server (RESEND_API_KEY / BREVO_API_KEY / SMTP belum diisi di .env).`
+        : `Email rekomendasi berhasil dikirim ke ${targetEmail} (${providerLabel}).`,
     });
   } catch (error) {
     console.error("[API Preferences POST Test Email Error]:", error);
