@@ -45,7 +45,7 @@ DATABASE_URL_UNPOOLED="postgresql://<user>:<password>@<endpoint>.<region>.aws.ne
 
 # Opsional: Aktifkan analisis AI menggunakan Gemini API (jika kosong akan memakai fallback rule-based lokal)
 # GEMINI_API_KEY="your-gemini-api-key"
-# GEMINI_MODEL="gemini-2.5-flash-lite"
+# GEMINI_MODEL="gemini-3.5-flash-lite"
 
 # Web Push Notification (HP) — buat otomatis dengan: npx web-push generate-vapid-keys
 NEXT_PUBLIC_VAPID_PUBLIC_KEY="your-vapid-public-key"

@@ -144,7 +144,7 @@ function parseAiJson(rawText: string): AiInsightResult | null {
  */
 async function callAiApi(prompt: string): Promise<AiInsightResult | null> {
   const geminiApiKey = process.env.GEMINI_API_KEY;
-  const geminiModel = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const geminiModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const openaiApiKey = process.env.OPENAI_API_KEY;
 
   if (geminiApiKey) {
