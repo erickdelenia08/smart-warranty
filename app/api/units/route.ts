@@ -40,6 +40,7 @@ export async function GET() {
           select: {
             reports: true,
             sensorLogs: true,
+            deviceAccesses: true,
           },
         },
       },

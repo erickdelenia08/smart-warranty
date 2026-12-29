@@ -1,19 +1,34 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import DamageReportForm from "./DamageReportForm";
 import UnitIotStatus from "./UnitIotStatus";
 import ReportHistoryList, { ReportItem } from "./ReportHistoryList";
+import NotificationBell, {
+  PortalNotificationItem,
+} from "./NotificationBell";
+import ResidentPreferencesCard, {
+  CurrentDeviceInfo,
+} from "./ResidentPreferencesCard";
+import DeviceLimitReached from "./DeviceLimitReached";
 import {
   ShieldCheck,
   ShieldAlert,
-  Radio,
   FileSpreadsheet,
   Activity,
   History,
   CheckCircle2,
   X,
+  Settings2,
+  Users,
+  Download,
 } from "lucide-react";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 export interface UnitPortalData {
   unit: {
@@ -53,20 +68,175 @@ export interface UnitPortalData {
     createdAt: string | Date;
   } | null;
   reports: ReportItem[];
+  notifications: PortalNotificationItem[];
+  unreadNotificationCount: number;
 }
 
 interface ResidentPortalClientProps {
   token: string;
   initialData: UnitPortalData;
+  initialTab?: string;
+  initialAccess: {
+    isStaff: boolean;
+    device: CurrentDeviceInfo | null;
+    activeCount: number;
+    maxDevices: number;
+  };
 }
+
+type MobileTab = "iot" | "report" | "history" | "settings";
+type DesktopRightTab = "report" | "history";
 
 export default function ResidentPortalClient({
   token,
   initialData,
+  initialTab,
+  initialAccess,
 }: ResidentPortalClientProps) {
+  const router = useRouter();
   const [data, setData] = useState<UnitPortalData>(initialData);
-  const [activeTab, setActiveTab] = useState<"report" | "iot" | "history">("report");
+
+  const defaultMobileTab: MobileTab =
+    initialTab === "history"
+      ? "history"
+      : initialTab === "settings"
+      ? "settings"
+      : initialTab === "iot" && initialData.hasActiveDevice
+      ? "iot"
+      : initialData.hasActiveDevice
+      ? "iot"
+      : "report";
+
+  const [mobileTab, setMobileTab] = useState<MobileTab>(defaultMobileTab);
+  const [desktopRightTab, setDesktopRightTab] = useState<DesktopRightTab>(
+    initialTab === "history" ? "history" : "report"
+  );
   const [successToast, setSuccessToast] = useState<string | null>(null);
+
+  // Access & device state (max 4 devices/unit)
+  const [isStaff, setIsStaff] = useState(initialAccess.isStaff);
+  const [device, setDevice] = useState<CurrentDeviceInfo | null>(
+    initialAccess.device
+  );
+  const [activeCount, setActiveCount] = useState(initialAccess.activeCount);
+  const [maxDevices, setMaxDevices] = useState(initialAccess.maxDevices);
+  const [accessDenied, setAccessDenied] = useState(false);
+
+  // PWA install state
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+
+  // 1. Registrasi perangkat + simpan alamat QR ke localStorage & Cookie
+  useEffect(() => {
+    const storageDeviceKey = `smart_warranty_device_${token}`;
+
+    const persistHomeAddress = () => {
+      try {
+        window.localStorage.setItem(
+          "smart_warranty_last_unit",
+          JSON.stringify({
+            token: initialData.unit.qrToken,
+            blockCode: initialData.unit.blockCode,
+            cluster: initialData.unit.cluster,
+            savedAt: new Date().toISOString(),
+          })
+        );
+      } catch {
+        // Abaikan error localStorage (misal mode private ketat)
+      }
+    };
+
+    const registerAccess = async () => {
+      try {
+        let savedDeviceToken: string | null = null;
+        try {
+          savedDeviceToken = window.localStorage.getItem(storageDeviceKey);
+        } catch {
+          savedDeviceToken = null;
+        }
+
+        const res = await fetch(`/api/public/units/${token}/access`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            deviceToken: savedDeviceToken || undefined,
+          }),
+        });
+
+        const json = await res.json();
+
+        if (res.status === 403 || json.allowed === false) {
+          setActiveCount(json.activeCount ?? maxDevices);
+          setMaxDevices(json.maxDevices ?? 4);
+          setAccessDenied(true);
+          return;
+        }
+
+        if (res.ok && json.allowed) {
+          setIsStaff(Boolean(json.isStaff));
+          setActiveCount(json.activeCount ?? activeCount);
+          setMaxDevices(json.maxDevices ?? 4);
+
+          if (!json.isStaff && json.device) {
+            setDevice({
+              id: json.device.id,
+              label: json.device.label,
+              email: json.device.email,
+              hasPush: Boolean(json.device.hasPush),
+            });
+            if (json.device.deviceToken) {
+              try {
+                window.localStorage.setItem(
+                  storageDeviceKey,
+                  json.device.deviceToken
+                );
+              } catch {
+                // Non-blocking
+              }
+            }
+            persistHomeAddress();
+          }
+        }
+      } catch (err) {
+        console.error("Gagal memverifikasi akses perangkat:", err);
+      }
+    };
+
+    registerAccess();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  // 2. Deteksi PWA standalone & tangkap prompt install
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+        true;
+    setIsStandalone(standalone);
+
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+    };
+  }, []);
+
+  const handleInstallPwa = useCallback(async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+    }
+  }, [deferredPrompt]);
 
   // Refresh data dari API publik setelah laporan berhasil dikirim
   const refreshUnitData = async () => {
@@ -82,166 +252,377 @@ export default function ResidentPortalClient({
   };
 
   const handleReportSuccess = async () => {
-    setSuccessToast("Laporan kerusakan berhasil dikirim! Tim teknisi akan segera meninjau tiket Anda.");
+    setSuccessToast(
+      "Laporan kerusakan berhasil dikirim! Tim teknisi akan segera meninjau tiket Anda."
+    );
     await refreshUnitData();
-    // Otomatis pindah ke Tab 3 (Riwayat)
-    setActiveTab("history");
+    setMobileTab("history");
+    setDesktopRightTab("history");
 
-    // Auto-dismiss toast setelah 6 detik
     setTimeout(() => {
       setSuccessToast(null);
     }, 6000);
   };
 
-  const { unit, warranty, hasActiveDevice, latestSensorLog, latestAiInsight, reports } = data;
+  const handleLeaveDevice = async () => {
+    await fetch(`/api/public/units/${token}/access`, { method: "DELETE" });
+    try {
+      window.localStorage.removeItem("smart_warranty_last_unit");
+      window.localStorage.removeItem(`smart_warranty_device_${token}`);
+    } catch {
+      // Non-blocking
+    }
+    router.push("/login");
+    router.refresh();
+  };
+
+  const handleSelectNotification = (item: PortalNotificationItem) => {
+    if (item.type === "REPORT_UPDATE") {
+      setMobileTab("history");
+      setDesktopRightTab("history");
+    } else {
+      setMobileTab(data.hasActiveDevice ? "iot" : "settings");
+      if (typeof window !== "undefined") {
+        const el = document.getElementById("section-iot-status");
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  };
+
+  if (accessDenied) {
+    return (
+      <DeviceLimitReached
+        blockCode={data.unit.blockCode}
+        cluster={data.unit.cluster}
+        activeCount={activeCount}
+        maxDevices={maxDevices}
+      />
+    );
+  }
+
+  const {
+    unit,
+    warranty,
+    hasActiveDevice,
+    latestSensorLog,
+    latestAiInsight,
+    reports,
+    notifications,
+    unreadNotificationCount,
+  } = data;
 
   return (
-    <div className="max-w-md mx-auto min-h-screen bg-slate-50 flex flex-col text-slate-800 antialiased shadow-sm border-x border-slate-200/60">
-      {/* 1. Header Identitas Unit */}
-      <header className="bg-white border-b border-slate-200 px-5 pt-6 pb-5 sticky top-0 z-20 shadow-2xs">
-        <div className="flex items-start justify-between gap-3 mb-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-extrabold tracking-tight text-slate-900 leading-none">
-                Blok {unit.blockCode}
-              </h1>
-              {hasActiveDevice && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Sensor IoT Aktif</span>
+    <div className="min-h-screen bg-slate-100/80 flex flex-col text-slate-800 antialiased">
+      {/* 1. Header Responsif (Full-width Landscape di Desktop, Kompak di Mobile) */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <div className="max-w-md lg:max-w-6xl mx-auto px-4 sm:px-6 py-4">
+          <div className="flex items-start lg:items-center justify-between gap-3">
+            {/* Identitas Unit */}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl lg:text-2xl font-extrabold tracking-tight text-slate-900 leading-none">
+                  Blok {unit.blockCode}
+                </h1>
+                {hasActiveDevice && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>Sensor IoT Aktif</span>
+                  </span>
+                )}
+                {warranty.isActive ? (
+                  <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>
+                      Garansi Aktif &bull; Sisa {warranty.remainingDays} Hari
+                    </span>
+                  </span>
+                ) : (
+                  <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+                    <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Masa Garansi Berakhir &bull; Home Care</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-1.5 font-medium truncate">
+                {unit.cluster} &bull; {unit.houseType}
+                {unit.ownerName && <span> &bull; {unit.ownerName}</span>}
+              </p>
+            </div>
+
+            {/* Kanan Header: Indikator Slot, Install PWA (Desktop), & Ikon Lonceng Notifikasi */}
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600">
+                <Users className="w-3.5 h-3.5 text-slate-500" />
+                <span>
+                  {activeCount}/{maxDevices} Perangkat
                 </span>
+              </span>
+
+              {!isStandalone && deferredPrompt && (
+                <button
+                  type="button"
+                  onClick={handleInstallPwa}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Simpan Aplikasi</span>
+                </button>
               )}
+
+              <NotificationBell
+                token={token}
+                notifications={notifications}
+                unreadCount={unreadNotificationCount}
+                onNotificationsChange={(nextList, nextUnread) =>
+                  setData((prev) => ({
+                    ...prev,
+                    notifications: nextList,
+                    unreadNotificationCount: nextUnread,
+                  }))
+                }
+                onSelectNotification={handleSelectNotification}
+              />
             </div>
-            <p className="text-xs text-slate-500 mt-1 font-medium">
-              {unit.cluster} &bull; {unit.houseType}
-              {unit.ownerName && <span> &bull; {unit.ownerName}</span>}
-            </p>
           </div>
 
-          <div className="p-2 rounded-xl bg-slate-100 text-slate-700">
-            <Radio className="w-4 h-4 text-slate-700" />
+          {/* Badge Garansi khusus Mobile */}
+          <div className="pt-2.5 lg:hidden">
+            {warranty.isActive ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>
+                  Garansi Aktif &bull; Sisa {warranty.remainingDays} Hari
+                </span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                <span>Masa Garansi Berakhir &bull; Home Care</span>
+              </div>
+            )}
           </div>
-        </div>
 
-        {/* Badge Status Garansi Unit */}
-        <div className="pt-2">
-          {warranty.isActive ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Garansi Aktif &bull; Sisa {warranty.remainingDays} Hari</span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-              <span>Masa Garansi Berakhir &bull; Home Care</span>
-            </div>
-          )}
-        </div>
+          {/* Navigasi Tab Khusus Mobile (< lg) */}
+          <nav className="grid grid-cols-4 gap-1 mt-3.5 pt-3 border-t border-slate-100 lg:hidden">
+            {hasActiveDevice && (
+              <button
+                type="button"
+                onClick={() => setMobileTab("iot")}
+                className={`py-2 px-1.5 text-center text-[11px] font-semibold rounded-lg transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                  mobileTab === "iot"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Activity className="w-3.5 h-3.5" />
+                <span>Kondisi</span>
+              </button>
+            )}
 
-        {/* 2. Navigasi 3 Tab */}
-        <nav className="flex items-center gap-1 mt-4 pt-3 border-t border-slate-100">
-          {/* Tab 1: Lapor Kerusakan */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("report")}
-            className={`flex-1 py-2 px-2 text-center text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === "report"
-                ? "bg-slate-900 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Lapor Kerusakan</span>
-          </button>
-
-          {/* Tab 2: Kondisi Rumah (Hanya muncul jika unit memiliki IoT aktif) */}
-          {hasActiveDevice && (
             <button
               type="button"
-              onClick={() => setActiveTab("iot")}
-              className={`flex-1 py-2 px-2 text-center text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                activeTab === "iot"
+              onClick={() => setMobileTab("report")}
+              className={`py-2 px-1.5 text-center text-[11px] font-semibold rounded-lg transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                mobileTab === "report"
                   ? "bg-slate-900 text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              <Activity className="w-3.5 h-3.5" />
-              <span>Kondisi Rumah</span>
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Lapor</span>
             </button>
-          )}
 
-          {/* Tab 3: Riwayat */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("history")}
-            className={`flex-1 py-2 px-2 text-center text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === "history"
-                ? "bg-slate-900 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>Riwayat</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold leading-none ${
-                activeTab === "history"
-                  ? "bg-slate-800 text-white"
-                  : "bg-slate-200 text-slate-700"
+            <button
+              type="button"
+              onClick={() => setMobileTab("history")}
+              className={`py-2 px-1.5 text-center text-[11px] font-semibold rounded-lg transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                mobileTab === "history"
+                  ? "bg-slate-900 text-white shadow-2xs"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              {reports.length}
-            </span>
-          </button>
-        </nav>
+              <History className="w-3.5 h-3.5" />
+              <span>Riwayat ({reports.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileTab("settings")}
+              className={`py-2 px-1.5 text-center text-[11px] font-semibold rounded-lg transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                mobileTab === "settings"
+                  ? "bg-slate-900 text-white shadow-2xs"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              <span>Notifikasi</span>
+            </button>
+          </nav>
+        </div>
       </header>
 
       {/* Notifikasi Toast Sukses */}
       {successToast && (
-        <div className="mx-4 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5 text-emerald-900 text-xs shadow-sm transition-all animate-in fade-in slide-in-from-top duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <p className="font-semibold text-emerald-950">Laporan Terkirim!</p>
-            <p className="text-[11px] text-emerald-800 mt-0.5 leading-snug">
-              {successToast}
-            </p>
+        <div className="max-w-md lg:max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4">
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5 text-emerald-900 text-xs shadow-sm animate-in fade-in slide-in-from-top duration-200">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-semibold text-emerald-950">Laporan Terkirim!</p>
+              <p className="text-[11px] text-emerald-800 mt-0.5 leading-snug">
+                {successToast}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSuccessToast(null)}
+              className="text-emerald-700 hover:text-emerald-900 p-0.5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setSuccessToast(null)}
-            className="text-emerald-700 hover:text-emerald-900 p-0.5 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
       )}
 
-      {/* Konten Tab Aktif */}
-      <main className="flex-1 p-4 pb-12">
-        {activeTab === "report" && (
-          <DamageReportForm
-            qrToken={unit.qrToken}
-            warrantyIsActive={warranty.isActive}
-            onSuccess={handleReportSuccess}
-          />
-        )}
+      {/* 2. KONTEN UTAMA */}
+      <main className="flex-1 w-full max-w-md lg:max-w-6xl mx-auto px-4 sm:px-6 py-5 pb-12">
+        {/* === LAYOUT MOBILE (< lg): 1 Kolom per Tab === */}
+        <div className="lg:hidden space-y-4">
+          {mobileTab === "iot" && hasActiveDevice && (
+            <div id="section-iot-status">
+              <UnitIotStatus
+                latestSensorLog={latestSensorLog}
+                latestAiInsight={latestAiInsight}
+              />
+            </div>
+          )}
 
-        {activeTab === "iot" && hasActiveDevice && (
-          <UnitIotStatus
-            latestSensorLog={latestSensorLog}
-            latestAiInsight={latestAiInsight}
-          />
-        )}
+          {mobileTab === "report" && (
+            <DamageReportForm
+              qrToken={unit.qrToken}
+              warrantyIsActive={warranty.isActive}
+              onSuccess={handleReportSuccess}
+            />
+          )}
 
-        {activeTab === "history" && (
-          <ReportHistoryList
-            reports={reports}
-            onLaporBaruClick={() => setActiveTab("report")}
-          />
-        )}
+          {mobileTab === "history" && (
+            <ReportHistoryList
+              reports={reports}
+              onLaporBaruClick={() => setMobileTab("report")}
+            />
+          )}
+
+          {mobileTab === "settings" && (
+            <ResidentPreferencesCard
+              token={token}
+              blockCode={unit.blockCode}
+              isStaff={isStaff}
+              device={device}
+              activeCount={activeCount}
+              maxDevices={maxDevices}
+              canInstallPwa={Boolean(deferredPrompt)}
+              isStandalone={isStandalone}
+              onInstallPwa={handleInstallPwa}
+              onDeviceUpdated={(updated) => setDevice(updated)}
+              onLeaveDevice={handleLeaveDevice}
+            />
+          )}
+        </div>
+
+        {/* === LAYOUT DESKTOP LANDSCAPE (lg+): 2 Kolom Lebar === */}
+        <div className="hidden lg:grid lg:grid-cols-12 lg:gap-6 items-start">
+          {/* Kolom Kiri (5/12): Status Sensor + Saran AI + Pengaturan Email & Push HP */}
+          <div className="lg:col-span-5 space-y-5 sticky top-24">
+            <div id="section-iot-status">
+              {hasActiveDevice ? (
+                <UnitIotStatus
+                  latestSensorLog={latestSensorLog}
+                  latestAiInsight={latestAiInsight}
+                />
+              ) : (
+                <div className="bg-white rounded-xl border border-slate-200 p-6 text-center shadow-xs">
+                  <Activity className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <h3 className="text-sm font-semibold text-slate-800">
+                    Unit Tanpa Perangkat Sensor IoT
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Anda tetap dapat melaporkan kerusakan bangunan dan memantau progres perbaikan secara langsung di sisi kanan.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <ResidentPreferencesCard
+              token={token}
+              blockCode={unit.blockCode}
+              isStaff={isStaff}
+              device={device}
+              activeCount={activeCount}
+              maxDevices={maxDevices}
+              canInstallPwa={Boolean(deferredPrompt)}
+              isStandalone={isStandalone}
+              onInstallPwa={handleInstallPwa}
+              onDeviceUpdated={(updated) => setDevice(updated)}
+              onLeaveDevice={handleLeaveDevice}
+            />
+          </div>
+
+          {/* Kolom Kanan (7/12): Workspace Form Lapor & Riwayat Perbaikan */}
+          <div className="lg:col-span-7 space-y-4">
+            <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-2xs inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setDesktopRightTab("report")}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  desktopRightTab === "report"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                }`}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Lapor Kerusakan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDesktopRightTab("history")}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  desktopRightTab === "history"
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Riwayat Perbaikan</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
+                    desktopRightTab === "history"
+                      ? "bg-slate-700 text-white"
+                      : "bg-slate-200 text-slate-700"
+                  }`}
+                >
+                  {reports.length}
+                </span>
+              </button>
+            </div>
+
+            {desktopRightTab === "report" ? (
+              <DamageReportForm
+                qrToken={unit.qrToken}
+                warrantyIsActive={warranty.isActive}
+                onSuccess={handleReportSuccess}
+              />
+            ) : (
+              <ReportHistoryList
+                reports={reports}
+                onLaporBaruClick={() => setDesktopRightTab("report")}
+              />
+            )}
+          </div>
+        </div>
       </main>
 
       {/* Footer Branding */}
-      <footer className="mt-auto py-5 border-t border-slate-200/80 text-center text-slate-400 bg-white">
+      <footer className="mt-auto py-4 border-t border-slate-200/80 text-center text-slate-400 bg-white">
         <p className="text-[11px]">
           Smart Warranty Retention Kit System &bull; Portal Layanan Penghuni
         </p>

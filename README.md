@@ -46,6 +46,19 @@ DATABASE_URL_UNPOOLED="postgresql://<user>:<password>@<endpoint>.<region>.aws.ne
 # Opsional: Aktifkan analisis AI menggunakan Gemini API (jika kosong akan memakai fallback rule-based lokal)
 # GEMINI_API_KEY="your-gemini-api-key"
 # GEMINI_MODEL="gemini-2.5-flash-lite"
+
+# Web Push Notification (HP) — buat otomatis dengan: npx web-push generate-vapid-keys
+NEXT_PUBLIC_VAPID_PUBLIC_KEY="your-vapid-public-key"
+VAPID_PRIVATE_KEY="your-vapid-private-key"
+VAPID_SUBJECT="mailto:admin@smart-warranty.local"
+
+# Opsional: Email Rekomendasi via Gmail SMTP (App Password 16 digit)
+# Jika kosong, sistem tetap berjalan dan mencatat preview email di log server
+# SMTP_HOST="smtp.gmail.com"
+# SMTP_PORT="465"
+# SMTP_USER="emailanda@gmail.com"
+# SMTP_PASS="app-password-16-digit"
+# SMTP_FROM="Smart Warranty <emailanda@gmail.com>"
 ```
 
 > **Tip untuk membuat `AUTH_SECRET` acak:**

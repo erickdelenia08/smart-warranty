@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { updateReportSchema } from "@/lib/validations";
+import { notifyUnitReportStatusUpdate } from "@/lib/notifications";
 
 /**
  * PATCH /api/reports/[id]
@@ -89,6 +90,23 @@ export async function PATCH(
         unit: true,
       },
     });
+
+    const statusChanged =
+      updateData.status && updateData.status !== existingReport.status;
+    const noteChanged =
+      updateData.repairNote !== undefined &&
+      updateData.repairNote !== existingReport.repairNote;
+
+    if (statusChanged || noteChanged) {
+      notifyUnitReportStatusUpdate(updatedReport.unitId, {
+        id: updatedReport.id,
+        category: updatedReport.category,
+        status: updatedReport.status,
+        repairNote: updatedReport.repairNote,
+      }).catch((err) => {
+        console.error("[Report Update Notify Error]:", err);
+      });
+    }
 
     return NextResponse.json(updatedReport);
   } catch (error) {

@@ -57,6 +57,13 @@ export async function proxy(req: NextRequest) {
         if (isLoginRoute) {
             return NextResponse.next();
         }
+        // Jika penghuni pernah scan QR rumah, otomatis arahkan kembali ke halaman unitnya
+        if (isHomeRoute) {
+            const lastUnitToken = req.cookies.get("sw_last_unit_token")?.value;
+            if (lastUnitToken) {
+                return NextResponse.redirect(new URL(`/u/${lastUnitToken}`, nextUrl));
+            }
+        }
         return NextResponse.redirect(new URL("/login", nextUrl));
     }
 
@@ -97,6 +104,6 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
     matcher: [
-        '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+        '/((?!api|_next/static|_next/image|favicon.ico|manifest\\.json|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
     ],
 }

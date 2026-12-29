@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { iotTelemetrySchema } from "@/lib/validations";
 import { evaluateSensorAlert } from "@/lib/constants";
 import { generateUnitAiInsight } from "@/lib/ai";
+import { notifyUnitAnomalyAndRecommendation } from "@/lib/notifications";
 import { AlertLevel } from "@/generated/prisma/enums";
 
 /**
@@ -122,9 +123,26 @@ export async function POST(request: Request) {
         : Infinity;
 
       if (elapsedSeconds >= cooldownSeconds) {
-        // Trigger non-blocking AI insight
-        generateUnitAiInsight(unitId, "AUTO_ANOMALY").catch((err) => {
-          console.error("[IoT Background AI Trigger Error]:", err);
+        // Trigger non-blocking AI insight + notifikasi HP, lonceng, dan email rekomendasi
+        generateUnitAiInsight(unitId, "AUTO_ANOMALY")
+          .then((aiRec) =>
+            notifyUnitAnomalyAndRecommendation(
+              unitId,
+              { temperature, humidity, lightLux, gasLevel, alertLevel },
+              aiRec
+            )
+          )
+          .catch((err) => {
+            console.error("[IoT Background AI/Notify Trigger Error]:", err);
+          });
+      } else if (alertLevel === AlertLevel.DANGER && lastAiRec) {
+        // Tetap kirim notifikasi bahaya meski analisis AI sedang cooldown
+        notifyUnitAnomalyAndRecommendation(
+          unitId,
+          { temperature, humidity, lightLux, gasLevel, alertLevel },
+          lastAiRec
+        ).catch((err) => {
+          console.error("[IoT Danger Notify Error]:", err);
         });
       }
     }

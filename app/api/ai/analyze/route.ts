@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { generateUnitAiInsight } from "@/lib/ai";
+import { notifyUnitAnomalyAndRecommendation } from "@/lib/notifications";
 import prisma from "@/lib/prisma";
 
 /**
@@ -45,6 +46,28 @@ export async function POST(request: Request) {
     }
 
     const aiRecommendation = await generateUnitAiInsight(unitId, "MANUAL");
+
+    const latestLog = await prisma.sensorLog.findFirst({
+      where: { unitId },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Kirim notifikasi lonceng, push HP, dan email rekomendasi secara non-blocking
+    notifyUnitAnomalyAndRecommendation(
+      unitId,
+      latestLog
+        ? {
+            temperature: latestLog.temperature,
+            humidity: latestLog.humidity,
+            lightLux: latestLog.lightLux,
+            gasLevel: latestLog.gasLevel,
+            alertLevel: latestLog.alertLevel,
+          }
+        : null,
+      aiRecommendation
+    ).catch((err) => {
+      console.error("[API AI Analyze Notify Error]:", err);
+    });
 
     return NextResponse.json(aiRecommendation);
   } catch (error) {

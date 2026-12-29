@@ -56,7 +56,9 @@ export const ModelName = {
   IotDevice: 'IotDevice',
   DamageReport: 'DamageReport',
   SensorLog: 'SensorLog',
-  AiRecommendation: 'AiRecommendation'
+  AiRecommendation: 'AiRecommendation',
+  UnitDeviceAccess: 'UnitDeviceAccess',
+  UnitNotification: 'UnitNotification'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -162,6 +164,37 @@ export const AiRecommendationScalarFieldEnum = {
 } as const
 
 export type AiRecommendationScalarFieldEnum = (typeof AiRecommendationScalarFieldEnum)[keyof typeof AiRecommendationScalarFieldEnum]
+
+
+export const UnitDeviceAccessScalarFieldEnum = {
+  id: 'id',
+  unitId: 'unitId',
+  deviceToken: 'deviceToken',
+  label: 'label',
+  email: 'email',
+  pushEndpoint: 'pushEndpoint',
+  pushP256dh: 'pushP256dh',
+  pushAuth: 'pushAuth',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UnitDeviceAccessScalarFieldEnum = (typeof UnitDeviceAccessScalarFieldEnum)[keyof typeof UnitDeviceAccessScalarFieldEnum]
+
+
+export const UnitNotificationScalarFieldEnum = {
+  id: 'id',
+  unitId: 'unitId',
+  type: 'type',
+  title: 'title',
+  body: 'body',
+  metaJson: 'metaJson',
+  isRead: 'isRead',
+  createdAt: 'createdAt'
+} as const
+
+export type UnitNotificationScalarFieldEnum = (typeof UnitNotificationScalarFieldEnum)[keyof typeof UnitNotificationScalarFieldEnum]
 
 
 export const SortOrder = {

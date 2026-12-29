@@ -30,6 +30,7 @@ export default async function DashboardUnitsPage() {
         select: {
           reports: true,
           sensorLogs: true,
+          deviceAccesses: true,
         },
       },
     },
