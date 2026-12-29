@@ -52,8 +52,13 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY="your-vapid-public-key"
 VAPID_PRIVATE_KEY="your-vapid-private-key"
 VAPID_SUBJECT="mailto:admin@smart-warranty.local"
 
-# Opsional: Email Rekomendasi via Gmail SMTP (App Password 16 digit)
-# Jika kosong, sistem tetap berjalan dan mencatat preview email di log server
+# Opsional: Email Rekomendasi via Brevo HTTP API (disarankan — gratis 300 email/hari, tembus firewall Wi-Fi & Vercel)
+# BREVO_API_KEY="xkeysib-..."
+# BREVO_SENDER_EMAIL="email-terdaftar-brevo@gmail.com"
+# BREVO_SENDER_NAME="Smart Warranty"
+
+# Alternatif: Email Rekomendasi via Gmail SMTP (App Password 16 digit)
+# Jika Brevo & SMTP kosong, sistem tetap berjalan dan mencatat preview email di log server
 # SMTP_HOST="smtp.gmail.com"
 # SMTP_PORT="465"
 # SMTP_USER="emailanda@gmail.com"

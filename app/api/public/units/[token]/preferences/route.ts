@@ -202,12 +202,17 @@ export async function POST(
         : undefined,
     });
 
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: 502 });
+    }
+
     return NextResponse.json({
       success: true,
       simulated: Boolean(result.simulated),
+      provider: result.provider || null,
       message: result.simulated
-        ? `Email uji coba ke ${targetEmail} dicatat di log server (SMTP_USER & SMTP_PASS belum diisi di .env).`
-        : `Email rekomendasi berhasil dikirim ke ${targetEmail}.`,
+        ? `Email uji coba ke ${targetEmail} dicatat di log server (BREVO_API_KEY / SMTP belum diisi di .env).`
+        : `Email rekomendasi berhasil dikirim ke ${targetEmail} (${result.provider === "brevo" ? "via Brevo HTTP API" : "via SMTP"}).`,
     });
   } catch (error) {
     console.error("[API Preferences POST Test Email Error]:", error);

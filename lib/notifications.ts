@@ -187,13 +187,19 @@ export interface RecommendationEmailPayload {
 
 /**
  * Mengirim email rekomendasi ke seluruh alamat email penghuni yang terdaftar di unit.
- * Menggunakan SMTP (misal Gmail App Password) via Nodemailer.
- * Jika SMTP belum diisi di .env, mencatat log aman tanpa menggagalkan proses.
+ * Prioritas 1: Brevo Transactional Email HTTP API (HTTPS port 443 — tembus firewall Wi-Fi & Vercel).
+ * Prioritas 2: SMTP via Nodemailer (Gmail App Password / SMTP umum).
+ * Fallback aman: mencatat preview di log server jika belum ada kredensial email.
  */
 export async function sendRecommendationEmail(
   rawRecipients: string[],
   payload: RecommendationEmailPayload
-): Promise<{ sent: number; simulated?: boolean }> {
+): Promise<{
+  sent: number;
+  simulated?: boolean;
+  provider?: "brevo" | "smtp";
+  error?: string;
+}> {
   const recipients = Array.from(
     new Set(
       rawRecipients
@@ -206,13 +212,21 @@ export async function sendRecommendationEmail(
     return { sent: 0 };
   }
 
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+  const brevoSenderEmail =
+    process.env.BREVO_SENDER_EMAIL?.trim() || process.env.SMTP_USER?.trim();
+  const brevoSenderName =
+    process.env.BREVO_SENDER_NAME?.trim() || "Smart Warranty";
+
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  const smtpHost = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
   const smtpPort = Number(process.env.SMTP_PORT || 465);
   const smtpFrom =
-    process.env.SMTP_FROM ||
-    (smtpUser ? `Smart Warranty <${smtpUser}>` : "Smart Warranty <no-reply@smart-warranty.local>");
+    process.env.SMTP_FROM?.trim() ||
+    (smtpUser
+      ? `Smart Warranty <${smtpUser}>`
+      : "Smart Warranty <no-reply@smart-warranty.local>");
 
   const healthScore = Math.max(0, 100 - payload.riskScore);
   const portalUrl = `${getAppBaseUrl()}/u/${payload.qrToken}?tab=iot`;
@@ -261,9 +275,57 @@ export async function sendRecommendationEmail(
     </div>
   `;
 
+  // Prioritas 1: Brevo HTTP API (HTTPS port 443)
+  if (brevoApiKey) {
+    if (!brevoSenderEmail) {
+      return {
+        sent: 0,
+        provider: "brevo",
+        error:
+          "BREVO_SENDER_EMAIL (atau SMTP_USER) wajib diisi sesuai email pengirim terverifikasi di Brevo.",
+      };
+    }
+
+    try {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+          "api-key": brevoApiKey,
+        },
+        body: JSON.stringify({
+          sender: { name: brevoSenderName, email: brevoSenderEmail },
+          to: recipients.map((email) => ({ email })),
+          subject,
+          htmlContent: htmlBody,
+          textContent: textBody,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        console.error(`[Brevo Email Error]: ${res.status} ${errBody}`);
+        return {
+          sent: 0,
+          provider: "brevo",
+          error: `Brevo API gagal (${res.status}): ${errBody.slice(0, 180)}`,
+        };
+      }
+
+      return { sent: recipients.length, provider: "brevo" };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal menghubungi Brevo API";
+      console.error("[Brevo Email Exception]:", err);
+      return { sent: 0, provider: "brevo", error: msg };
+    }
+  }
+
+  // Prioritas 2: SMTP (Nodemailer)
   if (!smtpUser || !smtpPass) {
     console.info(
-      `[Email Preview — SMTP belum dikonfigurasi] To: ${recipients.join(", ")} | Subject: ${subject}`
+      `[Email Preview — Brevo/SMTP belum dikonfigurasi] To: ${recipients.join(", ")} | Subject: ${subject}`
     );
     return { sent: 0, simulated: true };
   }
@@ -273,6 +335,7 @@ export async function sendRecommendationEmail(
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,
+      connectionTimeout: 10000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
@@ -287,10 +350,11 @@ export async function sendRecommendationEmail(
       html: htmlBody,
     });
 
-    return { sent: recipients.length };
-  } catch (err) {
+    return { sent: recipients.length, provider: "smtp" };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Gagal mengirim email via SMTP";
     console.error("[Email Send Error]:", err);
-    return { sent: 0 };
+    return { sent: 0, provider: "smtp", error: msg };
   }
 }
 
