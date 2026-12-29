@@ -1,63 +1,60 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { QRCodeCanvas } from "qrcode.react";
 import {
   Building2,
   Plus,
   QrCode,
   Search,
   X,
-  ExternalLink,
-  Download,
-  Printer,
   ShieldCheck,
   ShieldAlert,
+  ShieldOff,
+  Pencil,
   Loader2,
   AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
+import type { UnitRowItem } from "@/lib/units";
+import UnitQrModal from "./UnitQrModal";
+import EditUnitOwnerModal from "./EditUnitOwnerModal";
+import RevokeUnitAccessModal from "./RevokeUnitAccessModal";
 
-export interface UnitRowItem {
-  id: string;
-  blockCode: string;
-  cluster: string;
-  houseType: string;
-  ownerName: string | null;
-  bastDate: string;
-  warrantyDays: number;
-  qrToken: string;
-  warranty: {
-    isActive: boolean;
-    remainingDays: number;
-    expiredAt: string;
-  };
-  devices: Array<{
-    id: string;
-    deviceCode: string;
-    mode: string;
-    isActive: boolean;
-    lastSeenAt: string | null;
-  }>;
-  _count: {
-    reports: number;
-    sensorLogs: number;
-  };
-}
+export type { UnitRowItem } from "@/lib/units";
 
 interface UnitsTableManagerProps {
   initialUnits: UnitRowItem[];
 }
 
 const addUnitFormSchema = z.object({
-  blockCode: z.string().trim().min(1, "Kode blok wajib diisi (misal: A-01)"),
-  cluster: z.string().trim().min(1, "Klaster / Blok wajib diisi (misal: Blok A)"),
-  houseType: z.string().trim().min(1, "Tipe rumah wajib diisi (misal: Tipe 36/72)"),
-  ownerName: z.string().trim().optional(),
+  blockCode: z
+    .string()
+    .trim()
+    .min(1, "Kode blok wajib diisi (misal: A-01)")
+    .max(50, "Kode blok maksimal 50 karakter"),
+  cluster: z
+    .string()
+    .trim()
+    .min(1, "Klaster / Blok wajib diisi (misal: Blok A)")
+    .max(100, "Klaster maksimal 100 karakter"),
+  houseType: z
+    .string()
+    .trim()
+    .min(1, "Tipe rumah wajib diisi (misal: Tipe 36/72)")
+    .max(100, "Tipe rumah maksimal 100 karakter"),
+  ownerName: z
+    .string()
+    .trim()
+    .max(100, "Nama pemilik maksimal 100 karakter")
+    .optional(),
   bastDate: z.string().min(1, "Tanggal BAST wajib diisi"),
-  warrantyDays: z.number().int().positive("Durasi garansi minimal 1 hari"),
+  warrantyDays: z
+    .number({ message: "Durasi garansi wajib berupa angka" })
+    .int("Durasi garansi harus berupa bilangan bulat")
+    .positive("Durasi garansi minimal 1 hari"),
 });
 
 type AddUnitFormInput = z.infer<typeof addUnitFormSchema>;
@@ -71,13 +68,51 @@ export default function UnitsTableManager({
   // Modals state
   const [selectedUnitForQr, setSelectedUnitForQr] =
     useState<UnitRowItem | null>(null);
+  const [qrBannerMessage, setQrBannerMessage] = useState<string | null>(null);
+  const [selectedUnitForEdit, setSelectedUnitForEdit] =
+    useState<UnitRowItem | null>(null);
+  const [selectedUnitForRevoke, setSelectedUnitForRevoke] =
+    useState<UnitRowItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // Page toast state
+  const [pageToast, setPageToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Add unit form state
   const [addError, setAddError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const showPageToast = (message: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setPageToast(message);
+    toastTimerRef.current = setTimeout(() => {
+      setPageToast(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Tutup modal Tambah Unit saat Escape ditekan
+  useEffect(() => {
+    if (!isAddModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isSubmitting) {
+        setIsAddModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isAddModalOpen, isSubmitting]);
 
   const {
     register,
@@ -108,33 +143,27 @@ export default function UnitsTableManager({
       });
 
       if (!res.ok) {
-        const errJson = await res.json();
-        throw new Error(errJson.error || "Gagal menambahkan unit baru");
+        let message = "Gagal menambahkan unit baru";
+        try {
+          const errJson = (await res.json()) as { error?: string };
+          if (errJson.error) message = errJson.error;
+        } catch {
+          // Gunakan pesan fallback jika respons bukan JSON
+        }
+        throw new Error(message);
       }
 
-      const createdUnit = await res.json();
+      const createdUnit = (await res.json()) as UnitRowItem;
 
-      // Format unit baru untuk tabel lokal
-      const newUnitRow: UnitRowItem = {
-        ...createdUnit,
-        warranty: {
-          isActive: true,
-          remainingDays: createdUnit.warrantyDays,
-          expiredAt: new Date(
-            new Date(createdUnit.bastDate).getTime() +
-              createdUnit.warrantyDays * 24 * 60 * 60 * 1000
-          ).toISOString(),
-        },
-        devices: [],
-        _count: {
-          reports: 0,
-          sensorLogs: 0,
-        },
-      };
-
-      setUnits((prev) => [newUnitRow, ...prev]);
+      setUnits((prev) => [createdUnit, ...prev]);
       setIsAddModalOpen(false);
       reset();
+
+      // Otomatis buka Modal QR dengan banner sukses
+      setQrBannerMessage(
+        `Unit Blok ${createdUnit.blockCode} berhasil ditambahkan! Stiker QR & portal penghuni sudah siap digunakan.`
+      );
+      setSelectedUnitForQr(createdUnit);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Terjadi kesalahan";
       setAddError(msg);
@@ -143,24 +172,25 @@ export default function UnitsTableManager({
     }
   };
 
-  const handleDownloadQrPng = () => {
-    if (!selectedUnitForQr) return;
-    const canvas = document.getElementById(
-      "unit-qr-canvas"
-    ) as HTMLCanvasElement | null;
-    if (!canvas) return;
-
-    const pngUrl = canvas.toDataURL("image/png");
-    const downloadLink = document.createElement("a");
-    downloadLink.href = pngUrl;
-    downloadLink.download = `Stiker-QR-${selectedUnitForQr.blockCode}.png`;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
+  const handleEditOwnerSuccess = (updatedUnit: UnitRowItem) => {
+    setUnits((prev) =>
+      prev.map((u) => (u.id === updatedUnit.id ? updatedUnit : u))
+    );
+    setSelectedUnitForEdit(null);
+    showPageToast(
+      `Nama pemilik Blok ${updatedUnit.blockCode} berhasil diperbarui.`
+    );
   };
 
-  const handlePrintSticker = () => {
-    window.print();
+  const handleRevokeAccessSuccess = (rotatedUnit: UnitRowItem) => {
+    setUnits((prev) =>
+      prev.map((u) => (u.id === rotatedUnit.id ? rotatedUnit : u))
+    );
+    setSelectedUnitForRevoke(null);
+    setQrBannerMessage(
+      "Akses penghuni lama telah dicabut. QR & tautan baru siap diberikan ke pemilik baru."
+    );
+    setSelectedUnitForQr(rotatedUnit);
   };
 
   // Filter search
@@ -174,10 +204,6 @@ export default function UnitsTableManager({
       (u.ownerName && u.ownerName.toLowerCase().includes(q))
     );
   });
-
-  const portalUrl = selectedUnitForQr
-    ? `${origin || ""}/u/${selectedUnitForQr.qrToken}`
-    : "";
 
   return (
     <div className="space-y-4">
@@ -208,6 +234,28 @@ export default function UnitsTableManager({
           <span>Tambah Unit Baru</span>
         </button>
       </div>
+
+      {/* Banner Toast Sukses Halaman */}
+      {pageToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs text-emerald-900 shadow-2xs"
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="font-medium">{pageToast}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPageToast(null)}
+            aria-label="Tutup notifikasi"
+            className="p-0.5 text-emerald-700 hover:text-emerald-950 rounded cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 2. Tabel Daftar Seluruh Unit */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -267,7 +315,9 @@ export default function UnitsTableManager({
                         {unit.warranty.isActive ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
                             <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                            <span>Aktif ({unit.warranty.remainingDays} Hari)</span>
+                            <span>
+                              Aktif ({unit.warranty.remainingDays} Hari)
+                            </span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-300 px-2 py-0.5 rounded-full">
@@ -294,14 +344,43 @@ export default function UnitsTableManager({
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUnitForQr(unit)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors shadow-2xs cursor-pointer"
-                        >
-                          <QrCode className="w-3.5 h-3.5 text-slate-600" />
-                          <span>Lihat / Cetak QR</span>
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            title="Lihat / Cetak QR"
+                            aria-label={`Lihat atau cetak QR Blok ${unit.blockCode}`}
+                            onClick={() => {
+                              setQrBannerMessage(null);
+                              setSelectedUnitForQr(unit);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                          >
+                            <QrCode className="w-3.5 h-3.5 text-slate-600" />
+                            <span>QR</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Edit Nama Pemilik"
+                            aria-label={`Edit nama pemilik Blok ${unit.blockCode}`}
+                            onClick={() => setSelectedUnitForEdit(unit)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                            <span>Edit Pemilik</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Cabut Hak Akses Penghuni"
+                            aria-label={`Cabut hak akses penghuni Blok ${unit.blockCode}`}
+                            onClick={() => setSelectedUnitForRevoke(unit)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                          >
+                            <ShieldOff className="w-3.5 h-3.5 text-red-600" />
+                            <span>Cabut Akses</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -314,43 +393,65 @@ export default function UnitsTableManager({
 
       {/* 3. Modal Tambah Unit Baru */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-unit-modal-title"
+        >
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-2xs"
-            onClick={() => setIsAddModalOpen(false)}
+            onClick={() => {
+              if (!isSubmitting) setIsAddModalOpen(false);
+            }}
           />
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 z-10 animate-in zoom-in-95 duration-150">
+          <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-6 z-10 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-slate-900 text-white">
                   <Building2 className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3
+                  id="add-unit-modal-title"
+                  className="text-sm font-bold text-slate-900"
+                >
                   Tambah Unit Perumahan
                 </h3>
               </div>
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                aria-label="Tutup modal tambah unit"
+                className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-50 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {addError && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2">
+              <div
+                role="alert"
+                className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{addError}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit(onAddUnitSubmit)} className="space-y-3.5">
+            <form
+              onSubmit={handleSubmit(onAddUnitSubmit)}
+              className="space-y-3.5"
+            >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="add-unit-block-code"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   Kode Blok (Nomor Unit) *
                 </label>
                 <input
+                  id="add-unit-block-code"
                   type="text"
                   placeholder="Contoh: A-03"
                   {...register("blockCode")}
@@ -365,10 +466,14 @@ export default function UnitsTableManager({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="add-unit-cluster"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Klaster *
                   </label>
                   <input
+                    id="add-unit-cluster"
                     type="text"
                     placeholder="Contoh: Blok A"
                     {...register("cluster")}
@@ -382,10 +487,14 @@ export default function UnitsTableManager({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="add-unit-house-type"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Tipe Rumah *
                   </label>
                   <input
+                    id="add-unit-house-type"
                     type="text"
                     placeholder="Contoh: Tipe 36/72"
                     {...register("houseType")}
@@ -400,23 +509,37 @@ export default function UnitsTableManager({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="add-unit-owner-name"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   Nama Pemilik (Opsional)
                 </label>
                 <input
+                  id="add-unit-owner-name"
                   type="text"
+                  maxLength={100}
                   placeholder="Contoh: Budi Santoso"
                   {...register("ownerName")}
                   className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                 />
+                {errors.ownerName && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.ownerName.message}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="add-unit-bast-date"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Tanggal BAST Kunci *
                   </label>
                   <input
+                    id="add-unit-bast-date"
                     type="date"
                     {...register("bastDate")}
                     className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
@@ -429,11 +552,16 @@ export default function UnitsTableManager({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="add-unit-warranty-days"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     Durasi Garansi (Hari)
                   </label>
                   <input
+                    id="add-unit-warranty-days"
                     type="number"
+                    min={1}
                     defaultValue={100}
                     {...register("warrantyDays", { valueAsNumber: true })}
                     className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
@@ -449,8 +577,9 @@ export default function UnitsTableManager({
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -474,109 +603,29 @@ export default function UnitsTableManager({
         </div>
       )}
 
-      {/* 4. Modal Preview Stiker QR & Cetak */}
-      {selectedUnitForQr && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-2xs"
-            onClick={() => setSelectedUnitForQr(null)}
-          />
+      {/* 4. Modal Preview Stiker QR, Salin Link & Cetak */}
+      <UnitQrModal
+        unit={selectedUnitForQr}
+        bannerMessage={qrBannerMessage}
+        onClose={() => {
+          setSelectedUnitForQr(null);
+          setQrBannerMessage(null);
+        }}
+      />
 
-          <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 z-10 animate-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <QrCode className="w-4 h-4 text-slate-700" />
-                <span>Stiker QR Portal Penghuni</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedUnitForQr(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* 5. Modal Edit Profil Rumah (Hanya Nama Pemilik) */}
+      <EditUnitOwnerModal
+        unit={selectedUnitForEdit}
+        onClose={() => setSelectedUnitForEdit(null)}
+        onSuccess={handleEditOwnerSuccess}
+      />
 
-            {/* Layout Kartu Stiker Rapi (Area yang Dicetak) */}
-            <div
-              id="printable-sticker"
-              className="bg-white border-2 border-slate-900 rounded-xl p-4 text-center shadow-xs mb-4"
-            >
-              {/* Header Stiker */}
-              <div className="flex items-center justify-center gap-1.5 pb-2 mb-2 border-b border-slate-200">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span className="text-[11px] font-black tracking-wider uppercase text-slate-900">
-                  SMART WARRANTY PORTAL
-                </span>
-              </div>
-
-              {/* Identitas Blok Besar */}
-              <div className="my-2">
-                <h2 className="text-xl font-black text-slate-900 tracking-tight leading-none">
-                  BLOK {selectedUnitForQr.blockCode}
-                </h2>
-                <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                  {selectedUnitForQr.cluster} &bull; {selectedUnitForQr.houseType}
-                </p>
-              </div>
-
-              {/* QR Code Canvas */}
-              <div className="flex justify-center p-2.5 bg-slate-50 border border-slate-200 rounded-lg my-2.5">
-                <QRCodeCanvas
-                  id="unit-qr-canvas"
-                  value={portalUrl}
-                  size={160}
-                  level="H"
-                  includeMargin={true}
-                />
-              </div>
-
-              {/* Petunjuk Penggunaan */}
-              <p className="text-[10px] text-slate-600 leading-tight px-1 font-medium">
-                Pindai (Scan) QR dengan kamera ponsel Anda untuk mengajukan klaim garansi, lapor kerusakan, atau memantau kondisi rumah.
-              </p>
-
-              <div className="mt-2.5 pt-1.5 border-t border-slate-100 text-[9px] font-semibold text-slate-400 uppercase tracking-widest">
-                PROPERTY RETENTION SYSTEM
-              </div>
-            </div>
-
-            {/* Aksi Modal: Buka Link, Download PNG, Print */}
-            <div className="space-y-2">
-              <a
-                href={portalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer shadow-2xs"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Buka Link Portal (Uji Langsung)</span>
-              </a>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadQrPng}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors cursor-pointer shadow-2xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download PNG</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePrintSticker}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shadow-2xs"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Stiker</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 6. Modal Konfirmasi Cabut Hak Akses Penghuni */}
+      <RevokeUnitAccessModal
+        unit={selectedUnitForRevoke}
+        onClose={() => setSelectedUnitForRevoke(null)}
+        onSuccess={handleRevokeAccessSuccess}
+      />
     </div>
   );
 }

@@ -17,23 +17,105 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const OWNER_NAME_MAX_LENGTH = 100;
+
 export const createUnitSchema = z.object({
-  blockCode: z.string().trim().min(1, "Kode blok wajib diisi (misal: A-01)"),
-  cluster: z.string().trim().min(1, "Klaster / Blok wajib diisi (misal: Blok A)"),
-  houseType: z.string().trim().min(1, "Tipe rumah wajib diisi (misal: Tipe 36/72)"),
-  qrToken: z.string().trim().optional(),
-  ownerName: z.string().trim().optional().nullable(),
+  blockCode: z
+    .string()
+    .trim()
+    .min(1, "Kode blok wajib diisi (misal: A-01)")
+    .max(50, "Kode blok maksimal 50 karakter"),
+  cluster: z
+    .string()
+    .trim()
+    .min(1, "Klaster / Blok wajib diisi (misal: Blok A)")
+    .max(100, "Klaster maksimal 100 karakter"),
+  houseType: z
+    .string()
+    .trim()
+    .min(1, "Tipe rumah wajib diisi (misal: Tipe 36/72)")
+    .max(100, "Tipe rumah maksimal 100 karakter"),
+  qrToken: z
+    .string()
+    .trim()
+    .max(120, "Token QR maksimal 120 karakter")
+    .optional(),
+  ownerName: z
+    .string()
+    .trim()
+    .max(
+      OWNER_NAME_MAX_LENGTH,
+      `Nama pemilik maksimal ${OWNER_NAME_MAX_LENGTH} karakter`
+    )
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
   bastDate: z.coerce.date({
     message: "Format tanggal BAST tidak valid",
   }),
   warrantyDays: z.coerce
     .number()
-    .int()
+    .int("Durasi garansi harus berupa bilangan bulat")
     .positive("Durasi garansi harus lebih besar dari 0")
     .default(100),
 });
 
 export type CreateUnitInput = z.infer<typeof createUnitSchema>;
+
+export const updateUnitOwnerSchema = z
+  .object({
+    ownerName: z
+      .string({
+        error: "Nama pemilik harus berupa teks atau null",
+      })
+      .trim()
+      .max(
+        OWNER_NAME_MAX_LENGTH,
+        `Nama pemilik maksimal ${OWNER_NAME_MAX_LENGTH} karakter`
+      )
+      .nullable()
+      .transform((val) => (val && val.length > 0 ? val : null)),
+  })
+  .strict();
+
+export type UpdateUnitOwnerInput = z.infer<typeof updateUnitOwnerSchema>;
+
+export const revokeUnitAccessSchema = z
+  .object({
+    ownerAction: z.enum(["CLEAR", "REPLACE"]).default("CLEAR"),
+    newOwnerName: z
+      .string({
+        error: "Nama pemilik baru harus berupa teks",
+      })
+      .trim()
+      .max(
+        OWNER_NAME_MAX_LENGTH,
+        `Nama pemilik baru maksimal ${OWNER_NAME_MAX_LENGTH} karakter`
+      )
+      .optional()
+      .nullable(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const trimmed = data.newOwnerName?.trim() ?? "";
+    if (data.ownerAction === "REPLACE" && trimmed.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["newOwnerName"],
+        message: "Nama pemilik baru wajib diisi saat memilih opsi ganti pemilik",
+      });
+    }
+    if (data.ownerAction === "CLEAR" && trimmed.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["newOwnerName"],
+        message:
+          "Nama pemilik baru harus kosong saat memilih opsi kosongkan pemilik",
+      });
+    }
+  });
+
+export type RevokeUnitAccessInput = z.infer<typeof revokeUnitAccessSchema>;
 
 export const createReportSchema = z.object({
   unitId: z.string().min(1, "Unit ID wajib diisi"),

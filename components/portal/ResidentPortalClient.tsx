@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import DamageReportForm from "./DamageReportForm";
 import UnitIotStatus from "./UnitIotStatus";
 import ReportHistoryList, { ReportItem } from "./ReportHistoryList";
@@ -67,13 +67,30 @@ export default function ResidentPortalClient({
   const [data, setData] = useState<UnitPortalData>(initialData);
   const [activeTab, setActiveTab] = useState<"report" | "iot" | "history">("report");
   const [successToast, setSuccessToast] = useState<string | null>(null);
+  const [accessRevoked, setAccessRevoked] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Refresh data dari API publik setelah laporan berhasil dikirim
   const refreshUnitData = async () => {
     try {
-      const res = await fetch(`/api/public/units/${token}`);
+      const res = await fetch(`/api/public/units/${token}`, {
+        cache: "no-store",
+      });
+      if (res.status === 404) {
+        setAccessRevoked(true);
+        return;
+      }
       if (res.ok) {
         const freshData: UnitPortalData = await res.json();
+        setAccessRevoked(false);
         setData(freshData);
       }
     } catch (err) {
@@ -88,8 +105,12 @@ export default function ResidentPortalClient({
     setActiveTab("history");
 
     // Auto-dismiss toast setelah 6 detik
-    setTimeout(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
       setSuccessToast(null);
+      toastTimerRef.current = null;
     }, 6000);
   };
 
@@ -194,6 +215,26 @@ export default function ResidentPortalClient({
           </button>
         </nav>
       </header>
+
+      {/* Banner Peringatan Hak Akses QR Dicabut */}
+      {accessRevoked && (
+        <div
+          role="alert"
+          className="mx-4 mt-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-red-900 text-xs shadow-sm"
+        >
+          <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-bold text-red-950">
+              Hak Akses QR Telah Dicabut atau Diperbarui
+            </p>
+            <p className="text-[11px] text-red-800 mt-0.5 leading-snug">
+              Tautan QR unit ini sudah tidak aktif karena pengembang telah
+              mencabut atau memperbarui akses penghuni. Silakan pindai stiker QR
+              terbaru dari pengembang untuk melanjutkan.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Notifikasi Toast Sukses */}
       {successToast && (

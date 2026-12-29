@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getWarrantyStatus } from "@/lib/constants";
+import { NO_STORE_HEADERS } from "@/lib/units";
 
 export async function GET(
   _request: Request,
@@ -12,7 +13,7 @@ export async function GET(
     if (!token) {
       return NextResponse.json(
         { error: "Token QR wajib disertakan" },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -49,8 +50,11 @@ export async function GET(
 
     if (!unit) {
       return NextResponse.json(
-        { error: "Unit properti tidak ditemukan" },
-        { status: 404 }
+        {
+          error:
+            "Unit properti tidak ditemukan atau hak akses QR telah dicabut",
+        },
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -59,29 +63,32 @@ export async function GET(
     const latestSensorLog = unit.sensorLogs[0] || null;
     const latestAiInsight = unit.aiInsights[0] || null;
 
-    return NextResponse.json({
-      unit: {
-        id: unit.id,
-        blockCode: unit.blockCode,
-        cluster: unit.cluster,
-        houseType: unit.houseType,
-        ownerName: unit.ownerName,
-        bastDate: unit.bastDate,
-        warrantyDays: unit.warrantyDays,
-        qrToken: unit.qrToken,
+    return NextResponse.json(
+      {
+        unit: {
+          id: unit.id,
+          blockCode: unit.blockCode,
+          cluster: unit.cluster,
+          houseType: unit.houseType,
+          ownerName: unit.ownerName,
+          bastDate: unit.bastDate,
+          warrantyDays: unit.warrantyDays,
+          qrToken: unit.qrToken,
+        },
+        warranty,
+        hasActiveDevice,
+        activeDevices: unit.devices,
+        latestSensorLog,
+        latestAiInsight,
+        reports: unit.reports,
       },
-      warranty,
-      hasActiveDevice,
-      activeDevices: unit.devices,
-      latestSensorLog,
-      latestAiInsight,
-      reports: unit.reports,
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("[API Public Unit Error]:", error);
     return NextResponse.json(
       { error: "Gagal mengambil data unit" },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

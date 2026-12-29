@@ -8,6 +8,8 @@ interface PageProps {
   params: Promise<{ token: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function ResidentPortalPage({ params }: PageProps) {
   const { token } = await params;
 
@@ -65,10 +67,10 @@ export default async function ResidentPortalPage({ params }: PageProps) {
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs max-w-sm">
           <AlertCircle className="w-10 h-10 text-amber-500 mx-auto mb-3" />
           <h1 className="text-base font-bold text-slate-900">
-            Unit Rumah Tidak Ditemukan
+            Unit Tidak Ditemukan atau Akses Dicabut
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Data unit untuk kode QR ini tidak terdaftar dalam sistem pengembang properti. Hubungi pengelola perumahan untuk pengecekan.
+            Kode QR ini tidak terdaftar dalam sistem atau hak akses penghuni telah dicabut/diperbarui oleh pengembang properti. Hubungi pengelola perumahan untuk mendapatkan tautan atau stiker QR terbaru.
           </p>
         </div>
       </div>

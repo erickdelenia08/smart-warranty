@@ -1,62 +1,57 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { createUnitSchema } from "@/lib/validations";
-import { getWarrantyStatus } from "@/lib/constants";
+import {
+  UNIT_ROW_INCLUDE,
+  NO_STORE_HEADERS,
+  buildUnitPortalPath,
+  formatUnitRowItem,
+  generateUnitQrToken,
+  isPrismaUniqueConstraintError,
+  normalizeOwnerName,
+  safeParseJsonBody,
+} from "@/lib/units";
 
 /**
  * GET /api/units
  * Memerlukan autentikasi role DEVELOPER.
- * Mengembalikan seluruh unit, jumlah laporan kerusakan, dan perangkat IoT terpasang.
+ * Mengembalikan seluruh unit dalam format Canonical UnitRowItem.
  */
 export async function GET() {
   try {
     const session = await auth();
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
     }
 
     if (session.user.role !== "DEVELOPER") {
       return NextResponse.json(
-        { error: "Akses ditolak: Hanya role DEVELOPER yang dapat mengakses unit" },
-        { status: 403 }
+        {
+          error:
+            "Akses ditolak: Hanya role DEVELOPER yang dapat mengelola unit",
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
       );
     }
 
     const units = await prisma.unit.findMany({
-      include: {
-        devices: {
-          where: { isActive: true },
-          select: {
-            id: true,
-            deviceCode: true,
-            mode: true,
-            isActive: true,
-            lastSeenAt: true,
-          },
-        },
-        _count: {
-          select: {
-            reports: true,
-            sensorLogs: true,
-          },
-        },
-      },
+      include: UNIT_ROW_INCLUDE,
       orderBy: { blockCode: "asc" },
     });
 
-    const enrichedUnits = units.map((unit) => ({
-      ...unit,
-      warranty: getWarrantyStatus(unit.bastDate, unit.warrantyDays),
-    }));
+    const enrichedUnits = units.map((unit) => formatUnitRowItem(unit));
 
-    return NextResponse.json(enrichedUnits);
+    return NextResponse.json(enrichedUnits, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error("[API GET Units Error]:", error);
     return NextResponse.json(
       { error: "Gagal mengambil daftar unit" },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
@@ -64,53 +59,101 @@ export async function GET() {
 /**
  * POST /api/units
  * Memerlukan autentikasi role DEVELOPER.
- * Menambah unit baru dengan qrToken acak aman.
+ * Menambah unit baru dengan qrToken CSPRNG 96-bit aman dan mengembalikan UnitRowItem lengkap.
  */
 export async function POST(request: Request) {
   try {
     const session = await auth();
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
     }
 
     if (session.user.role !== "DEVELOPER") {
       return NextResponse.json(
-        { error: "Akses ditolak: Hanya role DEVELOPER yang dapat menambah unit" },
-        { status: 403 }
+        {
+          error:
+            "Akses ditolak: Hanya role DEVELOPER yang dapat mengelola unit",
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
       );
     }
 
-    const body = await request.json();
-    const validation = createUnitSchema.safeParse(body);
+    const parsedBody = await safeParseJsonBody(request);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { error: "Format JSON request tidak valid" },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
 
+    const validation = createUnitSchema.safeParse(parsedBody.data);
     if (!validation.success) {
       return NextResponse.json(
         {
           error:
-            validation.error.issues[0]?.message || "Format data unit tidak valid",
+            validation.error.issues[0]?.message ||
+            "Format data unit tidak valid",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
     const data = validation.data;
 
     // Cek apakah kode blok sudah digunakan
-    const existing = await prisma.unit.findUnique({
+    const existingBlock = await prisma.unit.findUnique({
       where: { blockCode: data.blockCode },
+      select: { id: true },
     });
 
-    if (existing) {
+    if (existingBlock) {
       return NextResponse.json(
         { error: `Unit dengan kode blok ${data.blockCode} sudah terdaftar` },
-        { status: 409 }
+        { status: 409, headers: NO_STORE_HEADERS }
       );
     }
 
-    // Generate qrToken acak jika tidak disediakan
-    const randomHex = crypto.randomBytes(6).toString("hex");
-    const sanitizedBlock = data.blockCode.toLowerCase().replace(/[^a-z0-9]/g, "-");
-    const qrToken = data.qrToken?.trim() || `unit-${sanitizedBlock}-${randomHex}`;
+    // Tentukan qrToken: gunakan custom token (jika unik) atau generate CSPRNG 96-bit
+    let qrToken = "";
+    const customQrToken = data.qrToken?.trim() ?? "";
+
+    if (customQrToken.length > 0) {
+      const existingToken = await prisma.unit.findUnique({
+        where: { qrToken: customQrToken },
+        select: { id: true },
+      });
+
+      if (existingToken) {
+        return NextResponse.json(
+          { error: "Token QR tersebut sudah digunakan oleh unit lain" },
+          { status: 409, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      qrToken = customQrToken;
+    } else {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const candidate = generateUnitQrToken(data.blockCode);
+        const collision = await prisma.unit.findUnique({
+          where: { qrToken: candidate },
+          select: { id: true },
+        });
+        if (!collision) {
+          qrToken = candidate;
+          break;
+        }
+      }
+
+      if (!qrToken) {
+        return NextResponse.json(
+          { error: "Gagal menghasilkan token QR unik. Silakan coba lagi." },
+          { status: 409, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
 
     const newUnit = await prisma.unit.create({
       data: {
@@ -118,18 +161,32 @@ export async function POST(request: Request) {
         cluster: data.cluster,
         houseType: data.houseType,
         qrToken,
-        ownerName: data.ownerName || null,
+        ownerName: normalizeOwnerName(data.ownerName),
         bastDate: data.bastDate,
-        warrantyDays: data.warrantyDays ?? 100,
+        warrantyDays: data.warrantyDays,
       },
+      include: UNIT_ROW_INCLUDE,
     });
 
-    return NextResponse.json(newUnit, { status: 201 });
+    revalidatePath("/dashboard/units");
+    revalidatePath(buildUnitPortalPath(newUnit.qrToken));
+
+    return NextResponse.json(formatUnitRowItem(newUnit), {
+      status: 201,
+      headers: NO_STORE_HEADERS,
+    });
   } catch (error) {
+    if (isPrismaUniqueConstraintError(error)) {
+      return NextResponse.json(
+        { error: "Kode blok atau token QR sudah terdaftar" },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
+
     console.error("[API POST Units Error]:", error);
     return NextResponse.json(
       { error: "Gagal menambahkan unit baru" },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
