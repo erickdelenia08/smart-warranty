@@ -172,14 +172,12 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
-export const UserOrderByRelevanceFieldEnum = {
-  id: 'id',
-  name: 'name',
-  email: 'email',
-  passwordHash: 'passwordHash'
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
 } as const
 
-export type UserOrderByRelevanceFieldEnum = (typeof UserOrderByRelevanceFieldEnum)[keyof typeof UserOrderByRelevanceFieldEnum]
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
 export const NullsOrder = {
@@ -188,59 +186,4 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
-export const UnitOrderByRelevanceFieldEnum = {
-  id: 'id',
-  blockCode: 'blockCode',
-  cluster: 'cluster',
-  houseType: 'houseType',
-  qrToken: 'qrToken',
-  ownerName: 'ownerName'
-} as const
-
-export type UnitOrderByRelevanceFieldEnum = (typeof UnitOrderByRelevanceFieldEnum)[keyof typeof UnitOrderByRelevanceFieldEnum]
-
-
-export const IotDeviceOrderByRelevanceFieldEnum = {
-  id: 'id',
-  deviceCode: 'deviceCode',
-  deviceKey: 'deviceKey',
-  unitId: 'unitId'
-} as const
-
-export type IotDeviceOrderByRelevanceFieldEnum = (typeof IotDeviceOrderByRelevanceFieldEnum)[keyof typeof IotDeviceOrderByRelevanceFieldEnum]
-
-
-export const DamageReportOrderByRelevanceFieldEnum = {
-  id: 'id',
-  unitId: 'unitId',
-  subIssues: 'subIssues',
-  description: 'description',
-  photoUrl: 'photoUrl',
-  reporterWa: 'reporterWa',
-  repairNote: 'repairNote'
-} as const
-
-export type DamageReportOrderByRelevanceFieldEnum = (typeof DamageReportOrderByRelevanceFieldEnum)[keyof typeof DamageReportOrderByRelevanceFieldEnum]
-
-
-export const SensorLogOrderByRelevanceFieldEnum = {
-  id: 'id',
-  deviceId: 'deviceId',
-  unitId: 'unitId'
-} as const
-
-export type SensorLogOrderByRelevanceFieldEnum = (typeof SensorLogOrderByRelevanceFieldEnum)[keyof typeof SensorLogOrderByRelevanceFieldEnum]
-
-
-export const AiRecommendationOrderByRelevanceFieldEnum = {
-  id: 'id',
-  unitId: 'unitId',
-  residentAdvice: 'residentAdvice',
-  developerAdvice: 'developerAdvice',
-  triggerSource: 'triggerSource'
-} as const
-
-export type AiRecommendationOrderByRelevanceFieldEnum = (typeof AiRecommendationOrderByRelevanceFieldEnum)[keyof typeof AiRecommendationOrderByRelevanceFieldEnum]
 

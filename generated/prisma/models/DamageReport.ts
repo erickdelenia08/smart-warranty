@@ -255,7 +255,6 @@ export type DamageReportOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   unit?: Prisma.UnitOrderByWithRelationInput
-  _relevance?: Prisma.DamageReportOrderByRelevanceInput
 }
 
 export type DamageReportWhereUniqueInput = Prisma.AtLeast<{
@@ -425,12 +424,6 @@ export type DamageReportListRelationFilter = {
 
 export type DamageReportOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type DamageReportOrderByRelevanceInput = {
-  fields: Prisma.DamageReportOrderByRelevanceFieldEnum | Prisma.DamageReportOrderByRelevanceFieldEnum[]
-  sort: Prisma.SortOrder
-  search: string
 }
 
 export type DamageReportCountOrderByAggregateInput = {
@@ -678,7 +671,37 @@ export type DamageReportSelect<ExtArgs extends runtime.Types.Extensions.Internal
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["damageReport"]>
 
+export type DamageReportSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  unitId?: boolean
+  category?: boolean
+  subIssues?: boolean
+  description?: boolean
+  photoUrl?: boolean
+  reporterWa?: boolean
+  serviceType?: boolean
+  status?: boolean
+  repairNote?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["damageReport"]>
 
+export type DamageReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  unitId?: boolean
+  category?: boolean
+  subIssues?: boolean
+  description?: boolean
+  photoUrl?: boolean
+  reporterWa?: boolean
+  serviceType?: boolean
+  status?: boolean
+  repairNote?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["damageReport"]>
 
 export type DamageReportSelectScalar = {
   id?: boolean
@@ -697,6 +720,12 @@ export type DamageReportSelectScalar = {
 
 export type DamageReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "unitId" | "category" | "subIssues" | "description" | "photoUrl" | "reporterWa" | "serviceType" | "status" | "repairNote" | "createdAt" | "updatedAt", ExtArgs["result"]["damageReport"]>
 export type DamageReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type DamageReportIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type DamageReportIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }
 
@@ -836,6 +865,30 @@ export interface DamageReportDelegate<ExtArgs extends runtime.Types.Extensions.I
   createMany<T extends DamageReportCreateManyArgs>(args?: Prisma.SelectSubset<T, DamageReportCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
+   * Create many DamageReports and returns the data saved in the database.
+   * @param {DamageReportCreateManyAndReturnArgs} args - Arguments to create many DamageReports.
+   * @example
+   * // Create many DamageReports
+   * const damageReport = await prisma.damageReport.createManyAndReturn({
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Create many DamageReports and only return the `id`
+   * const damageReportWithIdOnly = await prisma.damageReport.createManyAndReturn({
+   *   select: { id: true },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  createManyAndReturn<T extends DamageReportCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, DamageReportCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DamageReportPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+  /**
    * Delete a DamageReport.
    * @param {DamageReportDeleteArgs} args - Arguments to delete one DamageReport.
    * @example
@@ -898,6 +951,36 @@ export interface DamageReportDelegate<ExtArgs extends runtime.Types.Extensions.I
    * 
    */
   updateMany<T extends DamageReportUpdateManyArgs>(args: Prisma.SelectSubset<T, DamageReportUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
+
+  /**
+   * Update zero or more DamageReports and returns the data updated in the database.
+   * @param {DamageReportUpdateManyAndReturnArgs} args - Arguments to update many DamageReports.
+   * @example
+   * // Update many DamageReports
+   * const damageReport = await prisma.damageReport.updateManyAndReturn({
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Update zero or more DamageReports and only return the `id`
+   * const damageReportWithIdOnly = await prisma.damageReport.updateManyAndReturn({
+   *   select: { id: true },
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  updateManyAndReturn<T extends DamageReportUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, DamageReportUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DamageReportPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one DamageReport.
@@ -1338,6 +1421,29 @@ export type DamageReportCreateManyArgs<ExtArgs extends runtime.Types.Extensions.
 }
 
 /**
+ * DamageReport createManyAndReturn
+ */
+export type DamageReportCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DamageReport
+   */
+  select?: Prisma.DamageReportSelectCreateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the DamageReport
+   */
+  omit?: Prisma.DamageReportOmit<ExtArgs> | null
+  /**
+   * The data used to create many DamageReports.
+   */
+  data: Prisma.DamageReportCreateManyInput | Prisma.DamageReportCreateManyInput[]
+  skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DamageReportIncludeCreateManyAndReturn<ExtArgs> | null
+}
+
+/**
  * DamageReport update
  */
 export type DamageReportUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1379,6 +1485,36 @@ export type DamageReportUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many DamageReports to update.
    */
   limit?: number
+}
+
+/**
+ * DamageReport updateManyAndReturn
+ */
+export type DamageReportUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DamageReport
+   */
+  select?: Prisma.DamageReportSelectUpdateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the DamageReport
+   */
+  omit?: Prisma.DamageReportOmit<ExtArgs> | null
+  /**
+   * The data used to update DamageReports.
+   */
+  data: Prisma.XOR<Prisma.DamageReportUpdateManyMutationInput, Prisma.DamageReportUncheckedUpdateManyInput>
+  /**
+   * Filter which DamageReports to update
+   */
+  where?: Prisma.DamageReportWhereInput
+  /**
+   * Limit how many DamageReports to update.
+   */
+  limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DamageReportIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

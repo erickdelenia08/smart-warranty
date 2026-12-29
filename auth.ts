@@ -4,6 +4,10 @@ import bcrypt from "bcryptjs";
 import prisma from "./lib/prisma";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  trustHost: true,
+  pages: {
+    signIn: "/login",
+  },
   session: {
     strategy: "jwt",
     maxAge: 60 * 60 * 24 * 7, // Sesi aktif 7 hari

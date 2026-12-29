@@ -230,7 +230,6 @@ export type IotDeviceOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   unit?: Prisma.UnitOrderByWithRelationInput
   sensorLogs?: Prisma.SensorLogOrderByRelationAggregateInput
-  _relevance?: Prisma.IotDeviceOrderByRelevanceInput
 }
 
 export type IotDeviceWhereUniqueInput = Prisma.AtLeast<{
@@ -375,12 +374,6 @@ export type IotDeviceListRelationFilter = {
 
 export type IotDeviceOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type IotDeviceOrderByRelevanceInput = {
-  fields: Prisma.IotDeviceOrderByRelevanceFieldEnum | Prisma.IotDeviceOrderByRelevanceFieldEnum[]
-  sort: Prisma.SortOrder
-  search: string
 }
 
 export type IotDeviceCountOrderByAggregateInput = {
@@ -713,7 +706,31 @@ export type IotDeviceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   _count?: boolean | Prisma.IotDeviceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["iotDevice"]>
 
+export type IotDeviceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  deviceCode?: boolean
+  deviceKey?: boolean
+  mode?: boolean
+  isActive?: boolean
+  unitId?: boolean
+  lastSeenAt?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  unit?: boolean | Prisma.IotDevice$unitArgs<ExtArgs>
+}, ExtArgs["result"]["iotDevice"]>
 
+export type IotDeviceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  deviceCode?: boolean
+  deviceKey?: boolean
+  mode?: boolean
+  isActive?: boolean
+  unitId?: boolean
+  lastSeenAt?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  unit?: boolean | Prisma.IotDevice$unitArgs<ExtArgs>
+}, ExtArgs["result"]["iotDevice"]>
 
 export type IotDeviceSelectScalar = {
   id?: boolean
@@ -732,6 +749,12 @@ export type IotDeviceInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   unit?: boolean | Prisma.IotDevice$unitArgs<ExtArgs>
   sensorLogs?: boolean | Prisma.IotDevice$sensorLogsArgs<ExtArgs>
   _count?: boolean | Prisma.IotDeviceCountOutputTypeDefaultArgs<ExtArgs>
+}
+export type IotDeviceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.IotDevice$unitArgs<ExtArgs>
+}
+export type IotDeviceIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.IotDevice$unitArgs<ExtArgs>
 }
 
 export type $IotDevicePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -868,6 +891,30 @@ export interface IotDeviceDelegate<ExtArgs extends runtime.Types.Extensions.Inte
   createMany<T extends IotDeviceCreateManyArgs>(args?: Prisma.SelectSubset<T, IotDeviceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
+   * Create many IotDevices and returns the data saved in the database.
+   * @param {IotDeviceCreateManyAndReturnArgs} args - Arguments to create many IotDevices.
+   * @example
+   * // Create many IotDevices
+   * const iotDevice = await prisma.iotDevice.createManyAndReturn({
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Create many IotDevices and only return the `id`
+   * const iotDeviceWithIdOnly = await prisma.iotDevice.createManyAndReturn({
+   *   select: { id: true },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  createManyAndReturn<T extends IotDeviceCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, IotDeviceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IotDevicePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+  /**
    * Delete a IotDevice.
    * @param {IotDeviceDeleteArgs} args - Arguments to delete one IotDevice.
    * @example
@@ -930,6 +977,36 @@ export interface IotDeviceDelegate<ExtArgs extends runtime.Types.Extensions.Inte
    * 
    */
   updateMany<T extends IotDeviceUpdateManyArgs>(args: Prisma.SelectSubset<T, IotDeviceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
+
+  /**
+   * Update zero or more IotDevices and returns the data updated in the database.
+   * @param {IotDeviceUpdateManyAndReturnArgs} args - Arguments to update many IotDevices.
+   * @example
+   * // Update many IotDevices
+   * const iotDevice = await prisma.iotDevice.updateManyAndReturn({
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Update zero or more IotDevices and only return the `id`
+   * const iotDeviceWithIdOnly = await prisma.iotDevice.updateManyAndReturn({
+   *   select: { id: true },
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  updateManyAndReturn<T extends IotDeviceUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, IotDeviceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IotDevicePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one IotDevice.
@@ -1368,6 +1445,29 @@ export type IotDeviceCreateManyArgs<ExtArgs extends runtime.Types.Extensions.Int
 }
 
 /**
+ * IotDevice createManyAndReturn
+ */
+export type IotDeviceCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IotDevice
+   */
+  select?: Prisma.IotDeviceSelectCreateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the IotDevice
+   */
+  omit?: Prisma.IotDeviceOmit<ExtArgs> | null
+  /**
+   * The data used to create many IotDevices.
+   */
+  data: Prisma.IotDeviceCreateManyInput | Prisma.IotDeviceCreateManyInput[]
+  skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IotDeviceIncludeCreateManyAndReturn<ExtArgs> | null
+}
+
+/**
  * IotDevice update
  */
 export type IotDeviceUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1409,6 +1509,36 @@ export type IotDeviceUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Limit how many IotDevices to update.
    */
   limit?: number
+}
+
+/**
+ * IotDevice updateManyAndReturn
+ */
+export type IotDeviceUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IotDevice
+   */
+  select?: Prisma.IotDeviceSelectUpdateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the IotDevice
+   */
+  omit?: Prisma.IotDeviceOmit<ExtArgs> | null
+  /**
+   * The data used to update IotDevices.
+   */
+  data: Prisma.XOR<Prisma.IotDeviceUpdateManyMutationInput, Prisma.IotDeviceUncheckedUpdateManyInput>
+  /**
+   * Filter which IotDevices to update
+   */
+  where?: Prisma.IotDeviceWhereInput
+  /**
+   * Limit how many IotDevices to update.
+   */
+  limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IotDeviceIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
