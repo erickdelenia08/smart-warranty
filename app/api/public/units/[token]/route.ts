@@ -79,6 +79,7 @@ export async function GET(
         cluster: unit.cluster,
         houseType: unit.houseType,
         ownerName: unit.ownerName,
+        notificationEmail: unit.notificationEmail,
         bastDate: unit.bastDate,
         warrantyDays: unit.warrantyDays,
         qrToken: unit.qrToken,

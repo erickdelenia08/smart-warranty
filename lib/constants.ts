@@ -75,9 +75,30 @@ export const DAMAGE_CATEGORIES: Record<DamageCategory, DamageCategoryMeta> = {
       "Bau saluran",
     ],
   },
+  LAINNYA: {
+    key: DamageCategory.LAINNYA,
+    label: "Lainnya",
+    icon: "PlusCircle",
+    quickChips: [
+      "Rusak / tidak berfungsi",
+      "Bocor / rembes",
+      "Longgar / lepas",
+      "Retak / patah",
+    ],
+  },
 };
 
 export const DAMAGE_CATEGORY_LIST: DamageCategoryMeta[] = Object.values(DAMAGE_CATEGORIES);
+
+export function getDamageCategoryLabel(
+  category: DamageCategory,
+  customCategory?: string | null
+): string {
+  if (category === DamageCategory.LAINNYA && customCategory?.trim()) {
+    return customCategory.trim();
+  }
+  return DAMAGE_CATEGORIES[category]?.label || category;
+}
 
 export interface WarrantyStatusResult {
   isActive: boolean;

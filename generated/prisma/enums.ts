@@ -23,7 +23,8 @@ export const DamageCategory = {
   PINTU: 'PINTU',
   PLAFON: 'PLAFON',
   JENDELA: 'JENDELA',
-  SANITASI: 'SANITASI'
+  SANITASI: 'SANITASI',
+  LAINNYA: 'LAINNYA'
 } as const
 
 export type DamageCategory = (typeof DamageCategory)[keyof typeof DamageCategory]

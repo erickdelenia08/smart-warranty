@@ -19,6 +19,7 @@ enum DamageCategory {
   PLAFON
   JENDELA
   SANITASI
+  LAINNYA
 }
 
 enum ReportStatus {
@@ -64,9 +65,10 @@ model Unit {
   blockCode    String             @unique // Contoh: "A-01"
   cluster      String // Contoh: "Blok A" (safeguard Opsi 2)
   houseType    String // Contoh: "Tipe 36/72"
-  qrToken      String             @unique // Token acak untuk URL QR
-  ownerName    String?
-  bastDate     DateTime // Tanggal serah terima kunci
+  qrToken           String             @unique // Token acak untuk URL QR
+  ownerName         String?
+  notificationEmail String?
+  bastDate          DateTime // Tanggal serah terima kunci
   warrantyDays Int                @default(100)
   devices        IotDevice[]
   reports        DamageReport[]
@@ -96,8 +98,9 @@ model DamageReport {
   id          String         @id @default(cuid())
   unitId      String
   unit        Unit           @relation(fields: [unitId], references: [id])
-  category    DamageCategory
-  subIssues   String // Disimpan sebagai comma-separated / JSON string
+  category       DamageCategory
+  customCategory String?
+  subIssues      String // Disimpan sebagai comma-separated / JSON string
   description String?        @db.Text
   photoUrl    String?
   reporterWa  String?

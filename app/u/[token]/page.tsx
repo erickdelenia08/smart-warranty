@@ -141,6 +141,7 @@ export default async function ResidentPortalPage({
       cluster: unit.cluster,
       houseType: unit.houseType,
       ownerName: unit.ownerName,
+      notificationEmail: unit.notificationEmail,
       bastDate: unit.bastDate.toISOString(),
       warrantyDays: unit.warrantyDays,
       qrToken: unit.qrToken,
@@ -178,6 +179,7 @@ export default async function ResidentPortalPage({
     reports: unit.reports.map((r) => ({
       id: r.id,
       category: r.category,
+      customCategory: r.customCategory,
       subIssues: r.subIssues,
       description: r.description,
       photoUrl: r.photoUrl,

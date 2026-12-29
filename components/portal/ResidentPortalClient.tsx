@@ -37,6 +37,7 @@ export interface UnitPortalData {
     cluster: string;
     houseType: string;
     ownerName: string | null;
+    notificationEmail?: string | null;
     bastDate: string | Date;
     warrantyDays: number;
     qrToken: string;
@@ -521,6 +522,7 @@ export default function ResidentPortalClient({
               token={token}
               blockCode={unit.blockCode}
               isStaff={isStaff}
+              unitNotificationEmail={unit.notificationEmail}
               device={device}
               activeCount={activeCount}
               maxDevices={maxDevices}
@@ -528,6 +530,12 @@ export default function ResidentPortalClient({
               isStandalone={isStandalone}
               onInstallPwa={handleInstallPwa}
               onDeviceUpdated={(updated) => setDevice(updated)}
+              onUnitEmailUpdated={(nextEmail) =>
+                setData((prev) => ({
+                  ...prev,
+                  unit: { ...prev.unit, notificationEmail: nextEmail },
+                }))
+              }
               onLeaveDevice={handleLeaveDevice}
             />
           )}
@@ -560,6 +568,7 @@ export default function ResidentPortalClient({
               token={token}
               blockCode={unit.blockCode}
               isStaff={isStaff}
+              unitNotificationEmail={unit.notificationEmail}
               device={device}
               activeCount={activeCount}
               maxDevices={maxDevices}
@@ -567,6 +576,12 @@ export default function ResidentPortalClient({
               isStandalone={isStandalone}
               onInstallPwa={handleInstallPwa}
               onDeviceUpdated={(updated) => setDevice(updated)}
+              onUnitEmailUpdated={(nextEmail) =>
+                setData((prev) => ({
+                  ...prev,
+                  unit: { ...prev.unit, notificationEmail: nextEmail },
+                }))
+              }
               onLeaveDevice={handleLeaveDevice}
             />
           </div>

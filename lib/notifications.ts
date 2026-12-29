@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import * as webpush from "web-push";
 import prisma from "./prisma";
-import { DAMAGE_CATEGORIES } from "./constants";
+import { getDamageCategoryLabel } from "./constants";
 import {
   DamageCategory,
   NotificationType,
@@ -347,10 +347,13 @@ export async function notifyUnitAnomalyAndRecommendation(
     tag: `unit-anomaly-${unit.id}`,
   });
 
-  // 3. Kirim email rekomendasi ke semua email terdaftar pada unit
-  const emails = unit.deviceAccesses
-    .map((d) => d.email)
-    .filter((e): e is string => Boolean(e && e.trim()));
+  // 3. Kirim email rekomendasi ke semua email terdaftar pada unit (unit.notificationEmail + perangkat)
+  const emails = [
+    ...(unit.notificationEmail ? [unit.notificationEmail] : []),
+    ...unit.deviceAccesses
+      .map((d) => d.email)
+      .filter((e): e is string => Boolean(e && e.trim())),
+  ];
 
   const sensorSummary = sensorLog
     ? `Suhu ${sensorLog.temperature.toFixed(1)}°C, Kelembapan ${sensorLog.humidity.toFixed(0)}%, Gas ${sensorLog.gasLevel.toFixed(0)} ppm`
@@ -384,6 +387,7 @@ export async function notifyUnitReportStatusUpdate(
   report: {
     id: string;
     category: DamageCategory;
+    customCategory?: string | null;
     status: ReportStatus;
     repairNote: string | null;
   }
@@ -395,8 +399,10 @@ export async function notifyUnitReportStatusUpdate(
 
   if (!unit) return;
 
-  const categoryLabel =
-    DAMAGE_CATEGORIES[report.category]?.label || report.category;
+  const categoryLabel = getDamageCategoryLabel(
+    report.category,
+    report.customCategory
+  );
   const statusLabel = STATUS_LABELS[report.status] || report.status;
   const shortNote = report.repairNote?.trim()
     ? ` — ${report.repairNote.trim().slice(0, 90)}`

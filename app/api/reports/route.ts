@@ -58,6 +58,7 @@ export async function GET(request: Request) {
     if (search) {
       where.OR = [
         { unit: { blockCode: { contains: search } } },
+        { customCategory: { contains: search } },
         { description: { contains: search } },
         { subIssues: { contains: search } },
         { reporterWa: { contains: search } },
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
 
     const qrToken = formData.get("qrToken") as string | null;
     const categoryRaw = formData.get("category") as string | null;
+    const customCategoryRaw = (formData.get("customCategory") as string | null)?.trim() || null;
     const subIssuesRaw = formData.get("subIssues") as string | null;
     const description = (formData.get("description") as string | null)?.trim() || null;
     const reporterWa = (formData.get("reporterWa") as string | null)?.trim() || null;
@@ -125,6 +127,17 @@ export async function POST(request: Request) {
       );
     }
     const category = categoryRaw as DamageCategory;
+
+    if (category === DamageCategory.LAINNYA && (!customCategoryRaw || customCategoryRaw.length < 2)) {
+      return NextResponse.json(
+        { error: "Tuliskan nama area/jenis kerusakan sendiri (minimal 2 karakter)" },
+        { status: 400 }
+      );
+    }
+    const customCategory =
+      category === DamageCategory.LAINNYA
+        ? customCategoryRaw!.slice(0, 80)
+        : null;
 
     // 3. Validasi Gejala (subIssues)
     if (!subIssuesRaw || subIssuesRaw.trim().length === 0) {
@@ -178,6 +191,7 @@ export async function POST(request: Request) {
       data: {
         unitId: unit.id,
         category,
+        customCategory,
         subIssues,
         description,
         photoUrl,

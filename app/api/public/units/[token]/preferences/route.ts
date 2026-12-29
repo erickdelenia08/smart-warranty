@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { auth } from "@/auth";
 import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
 import { sendRecommendationEmail } from "@/lib/notifications";
 
@@ -12,12 +13,17 @@ const preferencesSchema = z.object({
     .email("Format alamat email tidak valid")
     .or(z.literal(""))
     .optional(),
-  label: z.string().trim().max(80, "Nama perangkat maksimal 80 karakter").optional(),
+  label: z
+    .string()
+    .trim()
+    .max(80, "Nama perangkat maksimal 80 karakter")
+    .optional(),
 });
 
 /**
  * PATCH /api/public/units/[token]/preferences
  * Menyimpan atau memperbarui email penerima rekomendasi & label perangkat penghuni.
+ * Juga mendukung mode preview Staff (Developer/Teknisi) dengan menyimpan ke Unit.notificationEmail.
  */
 export async function PATCH(
   request: Request,
@@ -27,34 +33,13 @@ export async function PATCH(
     const { token } = await params;
     const unit = await prisma.unit.findUnique({
       where: { qrToken: token },
-      select: { id: true },
+      select: { id: true, notificationEmail: true },
     });
 
     if (!unit) {
       return NextResponse.json(
         { error: "Unit tidak ditemukan" },
         { status: 404 }
-      );
-    }
-
-    const cookieStore = await cookies();
-    const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
-
-    if (!deviceToken) {
-      return NextResponse.json(
-        { error: "Perangkat belum terdaftar pada unit ini. Muat ulang halaman." },
-        { status: 401 }
-      );
-    }
-
-    const existing = await prisma.unitDeviceAccess.findFirst({
-      where: { unitId: unit.id, deviceToken },
-    });
-
-    if (!existing) {
-      return NextResponse.json(
-        { error: "Akses perangkat tidak ditemukan pada unit ini" },
-        { status: 403 }
       );
     }
 
@@ -68,20 +53,55 @@ export async function PATCH(
       );
     }
 
+    const session = await auth();
+    const isStaff =
+      session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    const cookieStore = await cookies();
+    const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
+
+    const existingDevice = deviceToken
+      ? await prisma.unitDeviceAccess.findFirst({
+          where: { unitId: unit.id, deviceToken },
+        })
+      : null;
+
+    if (!existingDevice && !isStaff) {
+      return NextResponse.json(
+        { error: "Perangkat belum terdaftar pada unit ini. Muat ulang halaman." },
+        { status: 401 }
+      );
+    }
+
     const nextEmail =
       parsed.data.email !== undefined
         ? parsed.data.email === ""
           ? null
           : parsed.data.email.toLowerCase()
-        : existing.email;
+        : existingDevice?.email ?? unit.notificationEmail ?? null;
 
+    // Jika Staff tanpa slot perangkat penghuni, simpan langsung ke email notifikasi unit
+    if (!existingDevice && isStaff) {
+      await prisma.unit.update({
+        where: { id: unit.id },
+        data: { notificationEmail: nextEmail },
+      });
+
+      return NextResponse.json({
+        success: true,
+        email: nextEmail,
+        device: null,
+      });
+    }
+
+    // Penghuni terdaftar: simpan ke perangkatnya & sinkronkan email utama unit jika masih kosong
     const nextLabel =
       parsed.data.label !== undefined
-        ? parsed.data.label || existing.label
-        : existing.label;
+        ? parsed.data.label || existingDevice!.label
+        : existingDevice!.label;
 
     const updated = await prisma.unitDeviceAccess.update({
-      where: { id: existing.id },
+      where: { id: existingDevice!.id },
       data: {
         email: nextEmail,
         label: nextLabel,
@@ -89,8 +109,16 @@ export async function PATCH(
       },
     });
 
+    if (nextEmail && !unit.notificationEmail) {
+      await prisma.unit.update({
+        where: { id: unit.id },
+        data: { notificationEmail: nextEmail },
+      });
+    }
+
     return NextResponse.json({
       success: true,
+      email: updated.email,
       device: {
         id: updated.id,
         label: updated.label,
@@ -111,7 +139,7 @@ export async function PATCH(
 
 /**
  * POST /api/public/units/[token]/preferences
- * Mengirim contoh email rekomendasi terbaru ke email perangkat penghuni (uji coba).
+ * Mengirim contoh email rekomendasi terbaru ke email penghuni / unit (uji coba).
  */
 export async function POST(
   _request: Request,
@@ -131,17 +159,27 @@ export async function POST(
       return NextResponse.json({ error: "Unit tidak ditemukan" }, { status: 404 });
     }
 
+    const session = await auth();
+    const isStaff =
+      session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
     const cookieStore = await cookies();
     const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
-    if (!deviceToken) {
-      return NextResponse.json({ error: "Perangkat belum terdaftar" }, { status: 401 });
+    const device = deviceToken
+      ? await prisma.unitDeviceAccess.findFirst({
+          where: { unitId: unit.id, deviceToken },
+        })
+      : null;
+
+    if (!device && !isStaff) {
+      return NextResponse.json(
+        { error: "Perangkat belum terdaftar" },
+        { status: 401 }
+      );
     }
 
-    const device = await prisma.unitDeviceAccess.findFirst({
-      where: { unitId: unit.id, deviceToken },
-    });
-
-    if (!device?.email) {
+    const targetEmail = device?.email || unit.notificationEmail;
+    if (!targetEmail) {
       return NextResponse.json(
         { error: "Simpan alamat email terlebih dahulu sebelum mengirim uji coba" },
         { status: 400 }
@@ -151,7 +189,7 @@ export async function POST(
     const latestLog = unit.sensorLogs[0];
     const latestAi = unit.aiInsights[0];
 
-    const result = await sendRecommendationEmail([device.email], {
+    const result = await sendRecommendationEmail([targetEmail], {
       blockCode: unit.blockCode,
       cluster: unit.cluster,
       qrToken: unit.qrToken,
@@ -168,8 +206,8 @@ export async function POST(
       success: true,
       simulated: Boolean(result.simulated),
       message: result.simulated
-        ? "Email uji coba dicatat di log server (SMTP_USER & SMTP_PASS belum diisi di .env)."
-        : `Email rekomendasi berhasil dikirim ke ${device.email}.`,
+        ? `Email uji coba ke ${targetEmail} dicatat di log server (SMTP_USER & SMTP_PASS belum diisi di .env).`
+        : `Email rekomendasi berhasil dikirim ke ${targetEmail}.`,
     });
   } catch (error) {
     console.error("[API Preferences POST Test Email Error]:", error);

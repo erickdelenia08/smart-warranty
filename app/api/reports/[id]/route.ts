@@ -101,6 +101,7 @@ export async function PATCH(
       notifyUnitReportStatusUpdate(updatedReport.unitId, {
         id: updatedReport.id,
         category: updatedReport.category,
+        customCategory: updatedReport.customCategory,
         status: updatedReport.status,
         repairNote: updatedReport.repairNote,
       }).catch((err) => {

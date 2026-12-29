@@ -24,6 +24,7 @@ export default async function DashboardReportsPage() {
     id: r.id,
     unitId: r.unitId,
     category: r.category,
+    customCategory: r.customCategory,
     subIssues: r.subIssues,
     description: r.description,
     photoUrl: r.photoUrl,

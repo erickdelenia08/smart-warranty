@@ -9,7 +9,7 @@ import {
   ReportStatus,
   ServiceType,
 } from "@/generated/prisma/enums";
-import { DAMAGE_CATEGORIES } from "@/lib/constants";
+import { DAMAGE_CATEGORIES, getDamageCategoryLabel } from "@/lib/constants";
 import {
   Search,
   X,
@@ -24,6 +24,7 @@ export interface ReportItemWithUnit {
   id: string;
   unitId: string;
   category: DamageCategory;
+  customCategory?: string | null;
   subIssues: string;
   description: string | null;
   photoUrl: string | null;
@@ -295,7 +296,7 @@ export default function ReportsTableManager({
                         </div>
                       </td>
                       <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
-                        {DAMAGE_CATEGORIES[report.category]?.label || report.category}
+                        {getDamageCategoryLabel(report.category, report.customCategory)}
                       </td>
                       <td className="py-3 px-4 max-w-xs text-slate-600 truncate">
                         {report.subIssues}
@@ -476,8 +477,10 @@ export default function ReportsTableManager({
                   Kategori Kerusakan
                 </h4>
                 <div className="text-xs text-slate-700 font-semibold mb-2">
-                  {DAMAGE_CATEGORIES[selectedReport.category]?.label ||
-                    selectedReport.category}
+                  {getDamageCategoryLabel(
+                    selectedReport.category,
+                    selectedReport.customCategory
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedReport.subIssues.split(",").map((chip, idx) => (
