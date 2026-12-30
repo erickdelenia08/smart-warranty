@@ -151,7 +151,10 @@ export default function Sidebar({ user }: SidebarProps) {
 
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/login" })}
+          onClick={async () => {
+            await signOut({ redirect: false });
+            window.location.assign("/login");
+          }}
           className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-slate-200 rounded-lg transition-colors cursor-pointer shadow-2xs"
         >
           <LogOut className="w-3.5 h-3.5" />
