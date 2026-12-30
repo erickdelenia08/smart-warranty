@@ -164,6 +164,8 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
             className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
               latestLog.gasLevel > 600
                 ? "bg-red-50 text-red-700 border-red-200 animate-pulse font-bold"
+                : latestLog.gasLevel >= 400
+                ? "bg-amber-50 text-amber-700 border-amber-200"
                 : "bg-slate-100 text-slate-600 border-slate-200"
             }`}
           >
@@ -181,14 +183,14 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
           <p className="mt-2 text-xs text-slate-500 font-medium">
             {latestLog.gasLevel > 600
               ? "BAHAYA: Konsentrasi gas melampaui batas kritis!"
-              : latestLog.gasLevel > 400
+              : latestLog.gasLevel >= 400
               ? "Waspada: Terdeteksi peningkatan uap / asap"
               : "Kondisi udara normal dan terkendali"}
           </p>
         </div>
 
         <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-          <span>Batas kritis: &gt; 600 PPM</span>
+          <span>Waspada: ≥ 400 • Kritis: &gt; 600 PPM</span>
           <span className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
             {formattedTime}

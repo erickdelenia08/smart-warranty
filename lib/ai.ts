@@ -59,8 +59,14 @@ function generateLocalRuleBasedInsight(
     developerPoints.push(
       `Peringatan gas level kritis (${logs.maxGas.toFixed(0)} ppm). Verifikasi jalur pipa dapur dan ventilasi ground floor.`
     );
-  } else if (logs.maxGas > 400) {
-    riskScore += 15;
+  } else if (logs.maxGas >= 400) {
+    riskScore += 20;
+    residentPoints.push(
+      `Terdeteksi peningkatan gas/uap pada level waspada (${logs.maxGas.toFixed(0)} ppm). Buka jendela atau ventilasi dapur dan periksa kompor serta regulator tabung gas.`
+    );
+    developerPoints.push(
+      `Peringatan gas level waspada (${logs.maxGas.toFixed(0)} ppm) di Unit ${unitBlock}. Pantau sirkulasi dapur dan saluran pembuangan.`
+    );
   }
 
   // 3. Evaluasi Korelasi Laporan Kerusakan
