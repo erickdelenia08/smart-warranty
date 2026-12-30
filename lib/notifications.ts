@@ -288,45 +288,7 @@ export async function sendRecommendationEmail(
     </div>
   `;
 
-  // Prioritas 1: Resend HTTP API (HTTPS port 443)
-  if (resendApiKey) {
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${resendApiKey}`,
-        },
-        body: JSON.stringify({
-          from: resendFrom,
-          to: recipients,
-          subject,
-          html: htmlBody,
-          text: textBody,
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-
-      if (!res.ok) {
-        const errBody = await res.text();
-        console.error(`[Resend Email Error]: ${res.status} ${errBody}`);
-        return {
-          sent: 0,
-          provider: "resend",
-          error: `Resend API gagal (${res.status}): ${errBody.slice(0, 220)}`,
-        };
-      }
-
-      return { sent: recipients.length, provider: "resend" };
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Gagal menghubungi Resend API";
-      console.error("[Resend Email Exception]:", err);
-      return { sent: 0, provider: "resend", error: msg };
-    }
-  }
-
-  // Prioritas 2: Brevo HTTP API (HTTPS port 443)
+  // Prioritas 1: Brevo HTTP API (HTTPS port 443 — kirim ke email mana saja)
   if (brevoApiKey) {
     if (!brevoSenderEmail) {
       return {
@@ -367,46 +329,89 @@ export async function sendRecommendationEmail(
 
       return { sent: recipients.length, provider: "brevo" };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal menghubungi Brevo API";
+      const msg =
+        err instanceof Error ? err.message : "Gagal menghubungi Brevo API";
       console.error("[Brevo Email Exception]:", err);
       return { sent: 0, provider: "brevo", error: msg };
     }
   }
 
-  // Prioritas 2: SMTP (Nodemailer)
-  if (!smtpUser || !smtpPass) {
-    console.info(
-      `[Email Preview — Brevo/SMTP belum dikonfigurasi] To: ${recipients.join(", ")} | Subject: ${subject}`
-    );
-    return { sent: 0, simulated: true };
+  // Prioritas 2: SMTP (Gmail App Password / SMTP umum — bisa kirim ke semua alamat email penghuni)
+  let smtpError: string | undefined;
+  if (smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        connectionTimeout: 10000,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+
+      await transporter.sendMail({
+        from: smtpFrom,
+        to: recipients.join(", "),
+        subject,
+        text: textBody,
+        html: htmlBody,
+      });
+
+      return { sent: recipients.length, provider: "smtp" };
+    } catch (err: unknown) {
+      smtpError =
+        err instanceof Error ? err.message : "Gagal mengirim email via SMTP";
+      console.error("[Email Send Error (SMTP)]:", err);
+      if (!resendApiKey) {
+        return { sent: 0, provider: "smtp", error: smtpError };
+      }
+    }
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      connectionTimeout: 10000,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
+  // Prioritas 3 / Fallback: Resend HTTP API (HTTPS port 443)
+  if (resendApiKey) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${resendApiKey}`,
+        },
+        body: JSON.stringify({
+          from: resendFrom,
+          to: recipients,
+          subject,
+          html: htmlBody,
+          text: textBody,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
 
-    await transporter.sendMail({
-      from: smtpFrom,
-      to: recipients.join(", "),
-      subject,
-      text: textBody,
-      html: htmlBody,
-    });
+      if (!res.ok) {
+        const errBody = await res.text();
+        console.error(`[Resend Email Error]: ${res.status} ${errBody}`);
+        return {
+          sent: 0,
+          provider: "resend",
+          error: `Resend API gagal (${res.status}): ${errBody.slice(0, 220)}`,
+        };
+      }
 
-    return { sent: recipients.length, provider: "smtp" };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Gagal mengirim email via SMTP";
-    console.error("[Email Send Error]:", err);
-    return { sent: 0, provider: "smtp", error: msg };
+      return { sent: recipients.length, provider: "resend" };
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Gagal menghubungi Resend API";
+      console.error("[Resend Email Exception]:", err);
+      return { sent: 0, provider: "resend", error: msg };
+    }
   }
+
+  console.info(
+    `[Email Preview — Brevo/SMTP/Resend belum dikonfigurasi] To: ${recipients.join(", ")} | Subject: ${subject}`
+  );
+  return { sent: 0, simulated: true };
 }
 
 /**
