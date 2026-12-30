@@ -20,7 +20,15 @@ function getLocalNetworkIPs(): string[] {
 const nextConfig: NextConfig = {
   /* config options here */
   allowedDevOrigins: Array.from(
-    new Set(["localhost", "127.0.0.1", ...getLocalNetworkIPs()])
+    new Set([
+      "*.serveousercontent.com",
+      "*.lhr.life",
+      "*.app.lhr.life",
+      "*.trycloudflare.com",
+      "localhost",
+      "127.0.0.1",
+      ...getLocalNetworkIPs(),
+    ])
   ),
   turbopack: {
     rules: {

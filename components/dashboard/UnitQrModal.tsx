@@ -62,7 +62,12 @@ function UnitQrModalContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const configuredOrigin = (process.env.NEXT_PUBLIC_APP_URL || "")
+    .trim()
+    .replace(/\/$/, "");
+  const origin =
+    configuredOrigin ||
+    (typeof window !== "undefined" ? window.location.origin : "");
   const portalPath = unit.portalPath || `/u/${unit.qrToken}`;
   const portalUrl = origin ? `${origin}${portalPath}` : portalPath;
 
