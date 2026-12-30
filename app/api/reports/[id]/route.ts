@@ -98,15 +98,19 @@ export async function PATCH(
       updateData.repairNote !== existingReport.repairNote;
 
     if (statusChanged || noteChanged) {
-      notifyUnitReportStatusUpdate(updatedReport.unitId, {
-        id: updatedReport.id,
-        category: updatedReport.category,
-        customCategory: updatedReport.customCategory,
-        status: updatedReport.status,
-        repairNote: updatedReport.repairNote,
-      }).catch((err) => {
+      // Await agar Vercel Serverless tidak membekukan proses sebelum push terkirim
+      // (mencegah notifikasi tertunda 1 langkah ke request berikutnya)
+      try {
+        await notifyUnitReportStatusUpdate(updatedReport.unitId, {
+          id: updatedReport.id,
+          category: updatedReport.category,
+          customCategory: updatedReport.customCategory,
+          status: updatedReport.status,
+          repairNote: updatedReport.repairNote,
+        });
+      } catch (err) {
         console.error("[Report Update Notify Error]:", err);
-      });
+      }
     }
 
     return NextResponse.json(updatedReport);

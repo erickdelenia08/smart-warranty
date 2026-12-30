@@ -624,6 +624,6 @@ export async function notifyUnitReportStatusUpdate(
     title,
     body,
     url: `/u/${unit.qrToken}?tab=history`,
-    tag: `unit-report-${report.id}`,
+    tag: `unit-report-${report.id}-${report.status}`,
   });
 }
