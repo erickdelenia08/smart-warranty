@@ -62,12 +62,20 @@ function UnitQrModalContent({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const configuredOrigin = (process.env.NEXT_PUBLIC_APP_URL || "")
+  const rawConfiguredOrigin = (process.env.NEXT_PUBLIC_APP_URL || "")
     .trim()
     .replace(/\/$/, "");
-  const origin =
-    configuredOrigin ||
-    (typeof window !== "undefined" ? window.location.origin : "");
+  const browserOrigin =
+    typeof window !== "undefined" ? window.location.origin : "";
+  const isBrowserProduction =
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1";
+  const configuredOrigin =
+    isBrowserProduction && rawConfiguredOrigin.includes("localhost")
+      ? ""
+      : rawConfiguredOrigin;
+  const origin = configuredOrigin || browserOrigin;
   const portalPath = unit.portalPath || `/u/${unit.qrToken}`;
   const portalUrl = origin ? `${origin}${portalPath}` : portalPath;
 
