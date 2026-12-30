@@ -725,13 +725,14 @@ export default function ResidentPortalClient({
                   latestAiInsight={latestAiInsight}
                 />
               ) : (
-                <div className="bg-white rounded-xl border border-slate-200 p-6 text-center shadow-xs">
-                  <Activity className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    Unit Tanpa Perangkat Sensor IoT
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-xs">
+                  <Activity className="w-9 h-9 text-slate-300 mx-auto mb-2.5" aria-hidden="true" />
+                  <h3 className="text-base font-bold text-slate-900">
+                    Rumah Tanpa Pemantau Sensor
                   </h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Anda tetap dapat melaporkan kerusakan bangunan dan memantau progres perbaikan secara langsung di sisi kanan.
+                  <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                    Anda tetap dapat melaporkan kerusakan rumah dan memantau
+                    perkembangan perbaikannya di sisi kanan.
                   </p>
                 </div>
               )}

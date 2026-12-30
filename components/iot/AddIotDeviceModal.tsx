@@ -168,7 +168,7 @@ function AddIotDeviceModalContent({
               id="add-iot-device-modal-title"
               className="text-sm font-bold text-slate-900"
             >
-              {createdDevice ? "Alat IoT Siap" : "Tambah Kit IoT"}
+              {createdDevice ? "Alat IoT Siap" : "Tambah Alat IoT"}
             </h3>
           </div>
           <button

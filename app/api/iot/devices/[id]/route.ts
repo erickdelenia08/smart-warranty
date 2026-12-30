@@ -38,12 +38,20 @@ export async function PATCH(
 
     const existingDevice = await prisma.iotDevice.findUnique({
       where: { id },
+      include: {
+        unit: {
+          select: {
+            id: true,
+            qrToken: true,
+          },
+        },
+      },
     });
 
     if (!existingDevice) {
       return NextResponse.json(
         { error: "Perangkat IoT tidak ditemukan" },
-        { status: 404 }
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -60,39 +68,85 @@ export async function PATCH(
             validation.error.issues[0]?.message ||
             "Format data perubahan perangkat tidak valid",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
     const { unitId, mode, isActive } = validation.data;
+    const previousUnitId = existingDevice.unitId;
+    const previousUnitQrToken = existingDevice.unit?.qrToken ?? null;
+    const nextUnitId = unitId !== undefined ? unitId : existingDevice.unitId;
+    const nextIsActive =
+      isActive !== undefined ? isActive : existingDevice.isActive;
 
-    // Jika unitId diisi (bukan null), pastikan unit ada
-    if (unitId) {
+    // Jika unit tujuan diisi (bukan null), pastikan unit ada
+    let targetUnitQrToken: string | null = null;
+    if (nextUnitId) {
       const targetUnit = await prisma.unit.findUnique({
-        where: { id: unitId },
+        where: { id: nextUnitId },
+        select: { id: true, qrToken: true },
       });
 
       if (!targetUnit) {
         return NextResponse.json(
           { error: "Unit tujuan tidak ditemukan" },
-          { status: 404 }
+          { status: 404, headers: NO_STORE_HEADERS }
         );
       }
+      targetUnitQrToken = targetUnit.qrToken;
     }
 
-    const updatedDevice = await prisma.iotDevice.update({
-      where: { id },
-      data: {
-        unitId: unitId !== undefined ? unitId : existingDevice.unitId,
-        ...(mode && { mode: mode as DeviceMode }),
-        ...(isActive !== undefined && { isActive }),
-      },
-      include: {
-        unit: true,
-      },
+    const updatedDevice = await prisma.$transaction(async (tx) => {
+      const device = await tx.iotDevice.update({
+        where: { id },
+        data: {
+          unitId: nextUnitId,
+          ...(mode && { mode: mode as DeviceMode }),
+          ...(isActive !== undefined && { isActive }),
+        },
+        include: {
+          unit: true,
+        },
+      });
+
+      // Sinkronkan unit tujuan: otomatis tandai hasSensor = true saat alat aktif terpasang
+      if (nextUnitId && nextIsActive) {
+        await tx.unit.update({
+          where: { id: nextUnitId },
+          data: { hasSensor: true },
+        });
+      }
+
+      // Sinkronkan unit asal: jika alat dipindah/dilepas/dinonaktifkan dan tidak ada alat aktif lain, set hasSensor = false
+      if (previousUnitId && (previousUnitId !== nextUnitId || !nextIsActive)) {
+        const remainingActiveDevices = await tx.iotDevice.count({
+          where: {
+            unitId: previousUnitId,
+            isActive: true,
+          },
+        });
+
+        if (remainingActiveDevices === 0) {
+          await tx.unit.update({
+            where: { id: previousUnitId },
+            data: { hasSensor: false },
+          });
+        }
+      }
+
+      return device;
     });
 
-    return NextResponse.json(updatedDevice);
+    revalidatePath("/dashboard/iot");
+    revalidatePath("/dashboard/units");
+    if (previousUnitQrToken) {
+      revalidatePath(buildUnitPortalPath(previousUnitQrToken));
+    }
+    if (targetUnitQrToken && targetUnitQrToken !== previousUnitQrToken) {
+      revalidatePath(buildUnitPortalPath(targetUnitQrToken));
+    }
+
+    return NextResponse.json(updatedDevice, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error("[API PATCH IoT Device Error]:", error);
     return NextResponse.json(
