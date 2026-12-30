@@ -135,16 +135,20 @@ export interface SensorEvaluationInput {
 }
 
 /**
- * Lapis 1 (Rule-Based) Sensor Evaluation:
+ * Lapis 1 (Rule-Based) Sensor Evaluation (selaras dengan firmware ESP32):
  * - DANGER jika gasLevel > 600
- * - WARNING jika humidity > 75 atau temperature > 34
+ * - WARNING jika gasLevel >= 400, humidity > 75, atau temperature > 34
  * - Selain itu NORMAL
  */
 export function evaluateSensorAlert(reading: SensorEvaluationInput): AlertLevel {
   if (reading.gasLevel > 600) {
     return AlertLevel.DANGER;
   }
-  if (reading.humidity > 75 || reading.temperature > 34) {
+  if (
+    reading.gasLevel >= 400 ||
+    reading.humidity > 75 ||
+    reading.temperature > 34
+  ) {
     return AlertLevel.WARNING;
   }
   return AlertLevel.NORMAL;
