@@ -38,12 +38,19 @@ export function formatAnomalyPushBody(sensor?: SensorReadingSummary | null): str
 }
 
 function getAppBaseUrl(): string {
-  return (
+  const explicit =
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.AUTH_URL ||
-    process.env.NEXTAUTH_URL ||
-    "http://localhost:3000"
-  ).replace(/\/$/, "");
+    process.env.NEXTAUTH_URL;
+  if (explicit) {
+    return explicit.replace(/\/$/, "");
+  }
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercelHost) {
+    return `https://${vercelHost.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
+  }
+  return "http://localhost:3000";
 }
 
 function configureVapid(): boolean {

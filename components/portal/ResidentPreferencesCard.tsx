@@ -103,7 +103,15 @@ export default function ResidentPreferencesCard({
         }),
       });
 
-      const json = await res.json();
+      const rawText = await res.text();
+      let json: { error?: string; email?: string | null; device?: CurrentDeviceInfo | null } = {};
+      try {
+        json = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(
+          "Koneksi ke server terputus atau alamat tunnel sudah kedaluwarsa. Muat ulang halaman."
+        );
+      }
       if (!res.ok) {
         throw new Error(json.error || "Gagal menyimpan email");
       }
@@ -138,13 +146,21 @@ export default function ResidentPreferencesCard({
       const res = await fetch(`/api/public/units/${token}/preferences`, {
         method: "POST",
       });
-      const json = await res.json();
+      const rawText = await res.text();
+      let json: { error?: string; simulated?: boolean; message?: string } = {};
+      try {
+        json = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(
+          "Koneksi ke server terputus atau alamat tunnel sudah kedaluwarsa."
+        );
+      }
       if (!res.ok) {
         throw new Error(json.error || "Gagal mengirim email uji coba");
       }
       setFeedback({
         type: json.simulated ? "info" : "success",
-        text: json.message,
+        text: json.message || "Email uji coba diproses.",
       });
     } catch (err: unknown) {
       setFeedback({
@@ -159,6 +175,14 @@ export default function ResidentPreferencesCard({
   const handleEnablePush = async () => {
     if (!device) return;
     setFeedback(null);
+
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setFeedback({
+        type: "error",
+        text: "Notifikasi HP wajib dibuka melalui HTTPS (bukan alamat HTTP lokal seperti http://192.168.x.x). Gunakan link HTTPS (misalnya Vercel atau tunnel HTTPS) agar tombol ini aktif di HP.",
+      });
+      return;
+    }
 
     if (
       typeof window === "undefined" ||

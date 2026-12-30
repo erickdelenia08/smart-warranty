@@ -193,16 +193,25 @@ export async function POST(request: Request) {
         );
       }
 
-      const uploadDir = path.join(process.cwd(), "public", "uploads");
-      await fs.mkdir(uploadDir, { recursive: true });
-
-      const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
-      const filePath = path.join(uploadDir, uniqueFilename);
-
       const arrayBuffer = await photoFile.arrayBuffer();
-      await fs.writeFile(filePath, Buffer.from(arrayBuffer));
+      const buffer = Buffer.from(arrayBuffer);
 
-      photoUrl = `/uploads/${uniqueFilename}`;
+      // Di Vercel serverless filesystem bersifat read-only, simpan sebagai Data URL (foto sudah dikompres di client)
+      if (process.env.VERCEL === "1") {
+        photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+      } else {
+        try {
+          const uploadDir = path.join(process.cwd(), "public", "uploads");
+          await fs.mkdir(uploadDir, { recursive: true });
+
+          const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
+          const filePath = path.join(uploadDir, uniqueFilename);
+          await fs.writeFile(filePath, buffer);
+          photoUrl = `/uploads/${uniqueFilename}`;
+        } catch {
+          photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+        }
+      }
     }
 
     // 5. Hitung serviceType otomatis (WARRANTY jika garansi aktif, HOME_CARE jika habis)
