@@ -28,6 +28,9 @@ import RevokeUnitAccessModal from "./RevokeUnitAccessModal";
 import EditUnitSensorModal, {
   StandbyDeviceOption,
 } from "./EditUnitSensorModal";
+import AddIotDeviceModal, {
+  CreatedIotDeviceItem,
+} from "@/components/iot/AddIotDeviceModal";
 
 export type { UnitRowItem } from "@/lib/units";
 
@@ -89,6 +92,7 @@ export default function UnitsTableManager({
   const [selectedUnitForRevoke, setSelectedUnitForRevoke] =
     useState<UnitRowItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddDeviceModalOpen, setIsAddDeviceModalOpen] = useState(false);
 
   // Page toast state
   const [pageToast, setPageToast] = useState<string | null>(null);
@@ -290,18 +294,29 @@ export default function UnitsTableManager({
           />
         </div>
 
-        {/* Tombol Tambah Unit */}
-        <button
-          type="button"
-          onClick={() => {
-            setAddError(null);
-            setIsAddModalOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tambah Unit Baru</span>
-        </button>
+        {/* Tombol Tambah Alat IoT & Tambah Unit */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsAddDeviceModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
+          >
+            <Cpu className="w-4 h-4 text-emerald-600" />
+            <span>Tambah Alat IoT</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAddError(null);
+              setIsAddModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tambah Unit Baru</span>
+          </button>
+        </div>
       </div>
 
       {/* Banner Toast Sukses Halaman */}
@@ -819,6 +834,47 @@ export default function UnitsTableManager({
         unit={selectedUnitForRevoke}
         onClose={() => setSelectedUnitForRevoke(null)}
         onSuccess={handleRevokeAccessSuccess}
+      />
+
+      {/* 7. Modal Tambah Perangkat IoT Baru */}
+      <AddIotDeviceModal
+        isOpen={isAddDeviceModalOpen}
+        availableUnits={units.map((u) => ({
+          id: u.id,
+          blockCode: u.blockCode,
+          cluster: u.cluster,
+        }))}
+        onClose={() => setIsAddDeviceModalOpen(false)}
+        onCreated={(created: CreatedIotDeviceItem, updatedStandby) => {
+          setStandbyDevices(updatedStandby);
+          if (created.unitId) {
+            setUnits((prev) =>
+              prev.map((u) =>
+                u.id === created.unitId
+                  ? {
+                      ...u,
+                      hasSensor: true,
+                      devices: [
+                        ...u.devices,
+                        {
+                          id: created.id,
+                          deviceCode: created.deviceCode,
+                          mode: created.mode,
+                          isActive: created.isActive,
+                          lastSeenAt: created.lastSeenAt,
+                        },
+                      ],
+                    }
+                  : u
+              )
+            );
+          }
+          showPageToast(
+            created.unit
+              ? `Perangkat ${created.deviceCode} ditambahkan & dipasang ke Blok ${created.unit.blockCode}.`
+              : `Perangkat ${created.deviceCode} ditambahkan ke stok Standby.`
+          );
+        }}
       />
     </div>
   );

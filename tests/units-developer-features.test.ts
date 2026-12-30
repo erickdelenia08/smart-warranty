@@ -10,6 +10,7 @@ import {
   safeParseJsonBody,
 } from "@/lib/units";
 import {
+  createIotDeviceSchema,
   createUnitSchema,
   OWNER_NAME_MAX_LENGTH,
   revokeUnitAccessSchema,
@@ -638,6 +639,44 @@ describe("updateUnitSensorSchema & createUnitSchema hasSensor", () => {
       updateUnitSensorSchema.safeParse({
         hasSensor: true,
         blockCode: "HACK",
+      }).success,
+      false
+    );
+  });
+});
+
+describe("createIotDeviceSchema", () => {
+  it("menerima payload valid dengan default mode RETENTION_KIT dan key/unitId opsional", () => {
+    const parsed = createIotDeviceSchema.safeParse({
+      deviceCode: "  KIT-ESP32-03  ",
+      deviceKey: "",
+      unitId: "",
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.deviceCode, "KIT-ESP32-03");
+      assert.equal(parsed.data.mode, "RETENTION_KIT");
+      assert.equal(parsed.data.deviceKey, null);
+      assert.equal(parsed.data.unitId, null);
+    }
+  });
+
+  it("menolak deviceCode tidak valid, deviceKey < 8 char, dan field ekstra (strict)", () => {
+    assert.equal(
+      createIotDeviceSchema.safeParse({ deviceCode: "KIT 03!" }).success,
+      false
+    );
+    assert.equal(
+      createIotDeviceSchema.safeParse({
+        deviceCode: "KIT-ESP32-04",
+        deviceKey: "short",
+      }).success,
+      false
+    );
+    assert.equal(
+      createIotDeviceSchema.safeParse({
+        deviceCode: "KIT-ESP32-04",
+        isActive: false,
       }).success,
       false
     );

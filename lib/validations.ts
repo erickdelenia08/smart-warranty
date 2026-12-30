@@ -197,6 +197,40 @@ export const iotTelemetrySchema = z.object({
 
 export type IotTelemetryInput = z.infer<typeof iotTelemetrySchema>;
 
+export const createIotDeviceSchema = z
+  .object({
+    deviceCode: z
+      .string({ error: "Kode perangkat wajib diisi" })
+      .trim()
+      .min(1, "Kode perangkat wajib diisi (misal: KIT-ESP32-03)")
+      .max(50, "Kode perangkat maksimal 50 karakter")
+      .regex(
+        /^[A-Za-z0-9_-]+$/,
+        "Kode perangkat hanya boleh berisi huruf, angka, tanda hubung (-), atau underscore (_)"
+      ),
+    deviceKey: z
+      .string()
+      .trim()
+      .max(120, "Device key maksimal 120 karakter")
+      .optional()
+      .nullable()
+      .transform((val) => (val && val.length > 0 ? val : null))
+      .refine(
+        (val) => val === null || val.length >= 8,
+        "Device key minimal 8 karakter jika diisi manual"
+      ),
+    mode: z.nativeEnum(DeviceMode).default(DeviceMode.RETENTION_KIT),
+    unitId: z
+      .string()
+      .trim()
+      .optional()
+      .nullable()
+      .transform((val) => (val && val.length > 0 ? val : null)),
+  })
+  .strict();
+
+export type CreateIotDeviceInput = z.infer<typeof createIotDeviceSchema>;
+
 export const reassignDeviceSchema = z.object({
   deviceId: z.string().min(1, "Device ID wajib diisi"),
   unitId: z.string().trim().nullable().optional(),

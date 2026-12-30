@@ -4,14 +4,17 @@ import React, { useState, useSyncExternalStore } from "react";
 import { DeviceMode } from "@/generated/prisma/enums";
 import {
   Cpu,
+  Plus,
   MoveRight,
   FlaskConical,
+  Trash2,
   X,
   Loader2,
   CheckCircle2,
   AlertCircle,
   Radio,
 } from "lucide-react";
+import AddIotDeviceModal from "./AddIotDeviceModal";
 
 export interface IotDeviceItem {
   id: string;
@@ -81,6 +84,14 @@ export default function DeviceHeaderControls({
   onDeviceUpdated,
   onSimulationTriggered,
 }: DeviceHeaderControlsProps) {
+  // Modal Add Device
+  const [isAddDeviceModalOpen, setIsAddDeviceModalOpen] = useState(false);
+
+  // Modal Delete Device
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   // Modal Reassign
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
   const [targetUnitId, setTargetUnitId] = useState<string>("");
@@ -144,6 +155,39 @@ export default function DeviceHeaderControls({
       setMoveError(msg);
     } finally {
       setIsSavingMove(false);
+    }
+  };
+
+  const handleConfirmDeleteDevice = async () => {
+    if (!selectedDevice || isDeleting) return;
+
+    try {
+      setIsDeleting(true);
+      setDeleteError(null);
+
+      const res = await fetch(`/api/iot/devices/${selectedDevice.id}`, {
+        method: "DELETE",
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal menghapus perangkat IoT");
+      }
+
+      const removedCode = selectedDevice.deviceCode;
+      setIsDeleteModalOpen(false);
+      onSelectDevice("");
+      onDeviceUpdated();
+      setSimSuccessMsg(
+        `Perangkat ${removedCode} berhasil dihapus dan siap diganti dengan kit baru.`
+      );
+      setTimeout(() => setSimSuccessMsg(null), 5000);
+    } catch (err: unknown) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Gagal menghapus perangkat IoT"
+      );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -240,8 +284,17 @@ export default function DeviceHeaderControls({
           </div>
         </div>
 
-        {/* Action Controls: Pindahkan Alat & Simulasi Anomali */}
-        <div className="flex items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+        {/* Action Controls: Tambah Alat, Pindahkan Alat & Simulasi Anomali */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+          <button
+            type="button"
+            onClick={() => setIsAddDeviceModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors shadow-2xs cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Tambah Kit</span>
+          </button>
+
           <button
             type="button"
             onClick={handleOpenMoveModal}
@@ -254,7 +307,7 @@ export default function DeviceHeaderControls({
           <button
             type="button"
             onClick={handleRunAnomalySimulation}
-            disabled={isSimulating}
+            disabled={isSimulating || !selectedDevice}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
             title="Kirim telemetri anomali kelembapan tinggi untuk uji coba AI Lapis 2"
           >
@@ -264,6 +317,20 @@ export default function DeviceHeaderControls({
               <FlaskConical className="w-3.5 h-3.5 text-rose-600" />
             )}
             <span>Simulasi Anomali (Test)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError(null);
+              setIsDeleteModalOpen(true);
+            }}
+            disabled={!selectedDevice}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+            title="Hapus kit IoT"
+          >
+            <Trash2 className="w-3.5 h-3.5 text-red-600" />
+            <span>Hapus</span>
           </button>
         </div>
       </div>
@@ -280,6 +347,96 @@ export default function DeviceHeaderControls({
         <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-800 text-xs flex items-center gap-2">
           <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-600" />
           <span>{simErrorMsg}</span>
+        </div>
+      )}
+
+      {/* Modal Tambah Perangkat IoT Baru */}
+      <AddIotDeviceModal
+        isOpen={isAddDeviceModalOpen}
+        availableUnits={availableUnits}
+        onClose={() => setIsAddDeviceModalOpen(false)}
+        onCreated={(created) => {
+          onDeviceUpdated();
+          onSelectDevice(created.id);
+        }}
+      />
+
+      {/* Modal Konfirmasi Hapus Perangkat IoT */}
+      {isDeleteModalOpen && selectedDevice && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-iot-device-modal-title"
+        >
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-2xs"
+            onClick={() => {
+              if (!isDeleting) setIsDeleteModalOpen(false);
+            }}
+          />
+          <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 z-10 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between mb-3">
+              <h3
+                id="delete-iot-device-modal-title"
+                className="text-sm font-bold text-slate-900"
+              >
+                Hapus <span className="font-mono">{selectedDevice.deviceCode}</span>?
+              </h3>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setIsDeleteModalOpen(false)}
+                aria-label="Tutup modal"
+                className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-50 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {deleteError && (
+              <div
+                role="alert"
+                className="mb-3 p-2.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs flex items-center gap-2"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Alat dan riwayat log sensornya akan dihapus permanen.
+              {selectedDevice.unit
+                ? ` Blok ${selectedDevice.unit.blockCode} tetap siap dipasangi kit pengganti.`
+                : ""}
+            </p>
+
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDeleteDevice}
+                className="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:bg-red-400 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Menghapus...</span>
+                  </>
+                ) : (
+                  <span>Hapus</span>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
