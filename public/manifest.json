@@ -1,8 +1,8 @@
 {
   "name": "Smart Warranty Portal",
   "short_name": "Smart Warranty",
-  "description": "Portal Layanan Penghuni, Garansi, & Pemantauan Sensor Rumah",
-  "start_url": "/",
+  "description": "Portal Developer & Teknisi Pemantauan Garansi & Sensor Rumah",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
