@@ -57,12 +57,6 @@ export async function proxy(req: NextRequest) {
         if (isLoginRoute) {
             return NextResponse.next();
         }
-        // Isolasi penghuni: jika perangkat sudah terhubung ke unit rumahnya (sw_last_unit_token),
-        // akses ke halaman lain (/, /dashboard, dll.) selalu dikembalikan ke halaman rumahnya sendiri.
-        const lastUnitToken = req.cookies.get("sw_last_unit_token")?.value;
-        if (lastUnitToken) {
-            return NextResponse.redirect(new URL(`/u/${lastUnitToken}`, nextUrl));
-        }
         return NextResponse.redirect(new URL("/login", nextUrl));
     }
 

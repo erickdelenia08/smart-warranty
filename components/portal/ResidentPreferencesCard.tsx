@@ -13,6 +13,8 @@ import {
   Send,
   LogOut,
   Download,
+  Copy,
+  Check,
 } from "lucide-react";
 
 export interface CurrentDeviceInfo {
@@ -79,6 +81,7 @@ export default function ResidentPreferencesCard({
   const [testingPush, setTestingPush] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [showIosHint, setShowIosHint] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error" | "info";
     text: string;
@@ -317,6 +320,21 @@ export default function ResidentPreferencesCard({
     }
   };
 
+  const handleCopyUniqueLink = async () => {
+    if (typeof window === "undefined") return;
+    const uniqueUrl = `${window.location.origin}/u/${encodeURIComponent(token)}`;
+    try {
+      await navigator.clipboard.writeText(uniqueUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setFeedback({
+        type: "info",
+        text: `Link unik rumah Anda: ${uniqueUrl}`,
+      });
+    }
+  };
+
   const handleLeave = async () => {
     try {
       setLeaving(true);
@@ -527,8 +545,22 @@ export default function ResidentPreferencesCard({
                     <span>Simpan ke Layar Utama (Opsional)</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={handleCopyUniqueLink}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  {copiedLink ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                  )}
+                  <span>
+                    {copiedLink ? "Link Tersalin" : "Salin Link Unik Rumah"}
+                  </span>
+                </button>
                 <span className="text-[10px] text-emerald-700 font-medium">
-                  ✓ Alamat rumah tersimpan di perangkat ini
+                  ✓ Halaman unik Blok {blockCode} siap disimpan/di-bookmark
                 </span>
               </div>
 

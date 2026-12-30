@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
@@ -19,6 +20,39 @@ interface PageProps {
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { token } = await params;
+  const safeToken = encodeURIComponent(token);
+
+  const unit = token
+    ? await prisma.unit.findUnique({
+        where: { qrToken: token },
+        select: { blockCode: true, cluster: true },
+      })
+    : null;
+
+  const title = unit
+    ? `Blok ${unit.blockCode} — Smart Warranty`
+    : "Portal Unit — Smart Warranty";
+  const shortTitle = unit ? `Blok ${unit.blockCode}` : "Portal Unit";
+  const description = unit
+    ? `Halaman layanan penghuni, garansi, & sensor rumah untuk Blok ${unit.blockCode} (${unit.cluster}).`
+    : "Halaman unik layanan penghuni berdasarkan QR unit rumah.";
+
+  return {
+    title,
+    description,
+    manifest: `/api/public/units/${safeToken}/manifest`,
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: shortTitle,
+    },
+  };
+}
 
 export default async function ResidentPortalPage({
   params,
