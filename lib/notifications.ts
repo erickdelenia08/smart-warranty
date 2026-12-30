@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import * as webpush from "web-push";
 import prisma from "./prisma";
 import { getDamageCategoryLabel } from "./constants";
+import { escapeHtml } from "./html";
 import {
   DamageCategory,
   NotificationType,
@@ -341,20 +342,20 @@ export async function sendRecommendationEmail(
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #0f172a; color: #ffffff; padding: 18px 24px;">
         <div style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #34d399; font-weight: bold;">Smart Warranty Portal</div>
-        <h2 style="margin: 6px 0 0; font-size: 18px;">Rekomendasi Baru — Blok ${payload.blockCode}</h2>
+        <h2 style="margin: 6px 0 0; font-size: 18px;">Rekomendasi Baru — Blok ${escapeHtml(payload.blockCode)}</h2>
       </div>
       <div style="padding: 20px 24px; background: #ffffff;">
-        <p style="margin-top: 0; font-size: 14px;">Halo Penghuni <strong>Blok ${payload.blockCode}</strong> (${payload.cluster}),</p>
+        <p style="margin-top: 0; font-size: 14px;">Halo Penghuni <strong>Blok ${escapeHtml(payload.blockCode)}</strong> (${escapeHtml(payload.cluster)}),</p>
         ${
           payload.sensorSummary
-            ? `<div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"><strong>Kondisi Sensor:</strong> ${payload.sensorSummary}</div>`
+            ? `<div style="background: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"><strong>Kondisi Sensor:</strong> ${escapeHtml(payload.sensorSummary)}</div>`
             : ""
         }
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 8px; margin-bottom: 16px;">
           <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">Skor Kesehatan Rumah: <strong style="color: #0f172a;">${healthScore}/100</strong></div>
-          <div style="font-size: 14px; line-height: 1.6; color: #334155;">${payload.residentAdvice}</div>
+          <div style="font-size: 14px; line-height: 1.6; color: #334155;">${escapeHtml(payload.residentAdvice)}</div>
         </div>
-        <a href="${portalUrl}" style="display: inline-block; background: #0f172a; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: bold;">Lihat Selengkapnya di Portal Rumah</a>
+        <a href="${escapeHtml(portalUrl)}" style="display: inline-block; background: #0f172a; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: bold;">Lihat Selengkapnya di Portal Rumah</a>
       </div>
       <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 24px; font-size: 11px; color: #94a3b8;">
         Smart Warranty Retention Kit System &bull; Notifikasi Otomatis

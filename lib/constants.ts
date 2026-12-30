@@ -149,3 +149,21 @@ export function evaluateSensorAlert(reading: SensorEvaluationInput): AlertLevel 
   }
   return AlertLevel.NORMAL;
 }
+
+const ALERT_SEVERITY: Record<AlertLevel, number> = {
+  [AlertLevel.NORMAL]: 0,
+  [AlertLevel.WARNING]: 1,
+  [AlertLevel.DANGER]: 2,
+};
+
+/**
+ * True jika tingkat bahaya naik dibanding log sebelumnya
+ * (NORMAL → WARNING, NORMAL → DANGER, atau WARNING → DANGER).
+ * Tanpa log sebelumnya dianggap NORMAL.
+ */
+export function isAlertEscalation(
+  previous: AlertLevel | null | undefined,
+  current: AlertLevel
+): boolean {
+  return ALERT_SEVERITY[current] > ALERT_SEVERITY[previous ?? AlertLevel.NORMAL];
+}

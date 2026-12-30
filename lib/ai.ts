@@ -184,7 +184,7 @@ async function callAiApi(prompt: string): Promise<AiInsightResult | null> {
 
   if (openaiApiKey) {
     try {
-      const res = await fetch("[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)", {
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
