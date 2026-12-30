@@ -307,8 +307,12 @@ export async function sendRecommendationEmail(
     process.env.BREVO_SENDER_NAME?.trim() || "Smart Warranty";
 
   const smtpUser = process.env.SMTP_USER?.trim();
-  const smtpPass = process.env.SMTP_PASS?.trim();
   const smtpHost = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+  const rawSmtpPass = process.env.SMTP_PASS?.trim();
+  const smtpPass =
+    rawSmtpPass && smtpHost.toLowerCase().includes("gmail.com")
+      ? rawSmtpPass.replace(/\s+/g, "")
+      : rawSmtpPass;
   const smtpPort = Number(process.env.SMTP_PORT || 465);
   const smtpFrom =
     process.env.SMTP_FROM?.trim() ||
@@ -470,7 +474,9 @@ export async function sendRecommendationEmail(
         return {
           sent: 0,
           provider: "resend",
-          error: `Resend API gagal (${res.status}): ${errBody.slice(0, 220)}`,
+          error: smtpError
+            ? `SMTP gagal (${smtpError.slice(0, 140)}) & Resend gagal (${res.status}): ${errBody.slice(0, 160)}`
+            : `Resend API gagal (${res.status}): ${errBody.slice(0, 220)}`,
         };
       }
 
