@@ -59,10 +59,13 @@ export async function GET(
       }),
     ]);
 
-    return NextResponse.json({
-      notifications,
-      unreadCount,
-    });
+    return NextResponse.json(
+      {
+        notifications,
+        unreadCount,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error("[API Unit Notifications GET Error]:", error);
     return NextResponse.json(

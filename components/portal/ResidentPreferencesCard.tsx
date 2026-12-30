@@ -196,7 +196,7 @@ export default function ResidentPreferencesCard({
       return;
     }
 
-    const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
     if (!vapidKey) {
       setFeedback({
         type: "error",
@@ -219,14 +219,17 @@ export default function ResidentPreferencesCard({
       const registration = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
 
-      let subscription = await registration.pushManager.getSubscription();
-      if (!subscription) {
-        const keyBytes = urlBase64ToUint8Array(vapidKey);
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: keyBytes.buffer as ArrayBuffer,
-        });
+      // Bersihkan subscription lama agar selalu cocok dengan VAPID key server terbaru (penting untuk Apple Push)
+      const existingSub = await registration.pushManager.getSubscription();
+      if (existingSub) {
+        await existingSub.unsubscribe().catch(() => {});
       }
+
+      const keyBytes = urlBase64ToUint8Array(vapidKey);
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: keyBytes.buffer as ArrayBuffer,
+      });
 
       const subJson = subscription.toJSON();
       const res = await fetch(`/api/public/units/${token}/push`, {
@@ -288,9 +291,16 @@ export default function ResidentPreferencesCard({
       setFeedback(null);
       const res = await fetch(`/api/public/units/${token}/push`, {
         method: "PUT",
+        cache: "no-store",
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        error?: string;
+        needsResubscribe?: boolean;
+      };
       if (!res.ok) {
+        if (json.needsResubscribe && device) {
+          onDeviceUpdated({ ...device, hasPush: false });
+        }
         throw new Error(json.error || "Gagal mengirim notifikasi tes");
       }
       setFeedback({

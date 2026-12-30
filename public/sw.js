@@ -24,15 +24,24 @@ self.addEventListener("push", (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: "/icon.svg",
-      badge: "/icon.svg",
-      tag: data.tag,
-      renotify: true,
-      vibrate: [160, 80, 160],
-      data: { url: data.url || "/" },
-    })
+    Promise.all([
+      self.registration.showNotification(data.title, {
+        body: data.body,
+        icon: "/icon.svg",
+        badge: "/icon.svg",
+        tag: data.tag,
+        renotify: true,
+        vibrate: [160, 80, 160],
+        data: { url: data.url || "/" },
+      }),
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((clientList) => {
+          for (const client of clientList) {
+            client.postMessage({ type: "SW_PUSH_RECEIVED", data });
+          }
+        }),
+    ])
   );
 });
 

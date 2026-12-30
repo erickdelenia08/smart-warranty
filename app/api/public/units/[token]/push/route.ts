@@ -167,12 +167,18 @@ export async function PUT(
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: result.error || "Gagal mengirim notifikasi uji coba" },
-        { status: 400 }
+        {
+          error: result.error || "Gagal mengirim notifikasi uji coba",
+          needsResubscribe: Boolean(result.needsResubscribe),
+        },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json(
+      { success: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     console.error("[API Push Test Error]:", error);
     return NextResponse.json(

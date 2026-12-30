@@ -23,6 +23,7 @@ import {
   Settings2,
   Users,
   Download,
+  RefreshCw,
 } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -113,6 +114,7 @@ export default function ResidentPortalClient({
   );
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [accessRevoked, setAccessRevoked] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -252,25 +254,85 @@ export default function ResidentPortalClient({
     }
   }, [deferredPrompt]);
 
-  // Refresh data dari API publik setelah laporan berhasil dikirim
-  const refreshUnitData = async () => {
-    try {
-      const res = await fetch(`/api/public/units/${token}`, {
-        cache: "no-store",
-      });
-      if (res.status === 404) {
-        setAccessRevoked(true);
-        return;
+  // Refresh data dari API publik (manual, auto-polling, resume PWA iOS, atau saat push masuk)
+  const refreshUnitData = useCallback(
+    async (showSpinner = false) => {
+      try {
+        if (showSpinner) setIsRefreshing(true);
+        const res = await fetch(`/api/public/units/${token}`, {
+          cache: "no-store",
+        });
+        if (res.status === 404) {
+          setAccessRevoked(true);
+          return;
+        }
+        if (res.ok) {
+          const freshData = (await res.json()) as UnitPortalData & {
+            accessSummary?: { activeCount: number; maxDevices: number };
+          };
+          setAccessRevoked(false);
+          setData(freshData);
+          if (freshData.accessSummary) {
+            setActiveCount(freshData.accessSummary.activeCount);
+            setMaxDevices(freshData.accessSummary.maxDevices);
+          }
+        }
+      } catch (err) {
+        console.error("Gagal memperbarui data unit:", err);
+      } finally {
+        if (showSpinner) setIsRefreshing(false);
       }
-      if (res.ok) {
-        const freshData: UnitPortalData = await res.json();
-        setAccessRevoked(false);
-        setData(freshData);
+    },
+    [token]
+  );
+
+  // Auto-sync untuk PWA iOS (tanpa pull-to-refresh native):
+  // 1) Saat app kembali ke foreground / focus / bfcache pageshow
+  // 2) Saat Service Worker menerima push baru
+  // 3) Polling ringan tiap 15 detik saat layar aktif
+  useEffect(() => {
+    if (typeof window === "undefined" || accessDenied || deviceLeft) return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void refreshUnitData(false);
       }
-    } catch (err) {
-      console.error("Gagal memperbarui data unit:", err);
+    };
+    const handleFocus = () => {
+      void refreshUnitData(false);
+    };
+    const handlePageShow = () => {
+      void refreshUnitData(false);
+    };
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === "SW_PUSH_RECEIVED") {
+        void refreshUnitData(false);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handlePageShow);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", handleSwMessage);
     }
-  };
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshUnitData(false);
+      }
+    }, 15000);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handlePageShow);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("message", handleSwMessage);
+      }
+      window.clearInterval(intervalId);
+    };
+  }, [accessDenied, deviceLeft, refreshUnitData]);
 
   const handleReportSuccess = async () => {
     setSuccessToast(
@@ -417,6 +479,19 @@ export default function ResidentPortalClient({
                   <span>Simpan ke Layar Utama (Opsional)</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => void refreshUnitData(true)}
+                disabled={isRefreshing}
+                aria-label="Muat ulang data rumah"
+                title="Muat ulang data terbaru"
+                className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+              </button>
 
               <NotificationBell
                 token={token}

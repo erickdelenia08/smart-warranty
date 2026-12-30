@@ -76,7 +76,9 @@ export default function NotificationBell({
   const fetchLatest = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/public/units/${token}/notifications`);
+      const res = await fetch(`/api/public/units/${token}/notifications`, {
+        cache: "no-store",
+      });
       if (res.ok) {
         const json = await res.json();
         onNotificationsChange(

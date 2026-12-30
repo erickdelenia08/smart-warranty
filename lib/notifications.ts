@@ -53,11 +53,23 @@ function getAppBaseUrl(): string {
   return "http://localhost:3000";
 }
 
+function resolveVapidSubject(): string {
+  const raw = process.env.VAPID_SUBJECT?.trim();
+  // Apple Push Service (web.push.apple.com) menolak domain .local dengan 400 BadJwtToken
+  if (raw && !raw.toLowerCase().endsWith(".local")) {
+    return raw;
+  }
+  const baseUrl = getAppBaseUrl();
+  if (baseUrl.startsWith("https://")) {
+    return baseUrl;
+  }
+  return "mailto:admin@smart-warranty.app";
+}
+
 function configureVapid(): boolean {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject =
-    process.env.VAPID_SUBJECT || "mailto:admin@smart-warranty.local";
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  const subject = resolveVapidSubject();
 
   if (!publicKey || !privateKey) {
     return false;
@@ -66,6 +78,11 @@ function configureVapid(): boolean {
   webpush.setVapidDetails(subject, publicKey, privateKey);
   return true;
 }
+
+const WEB_PUSH_OPTIONS: webpush.RequestOptions = {
+  TTL: 3600,
+  urgency: "high",
+};
 
 /**
  * Mengirim Web Push Notification ke semua perangkat yang mengaktifkan notifikasi pada unit.
@@ -114,7 +131,8 @@ export async function sendUnitWebPush(
               auth: dev.pushAuth,
             },
           },
-          serialized
+          serialized,
+          WEB_PUSH_OPTIONS
         );
         sent += 1;
       } catch (err: unknown) {
@@ -152,7 +170,7 @@ export async function sendUnitWebPush(
 export async function sendSingleDeviceTestPush(
   deviceId: string,
   payload: WebPushPayload
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; needsResubscribe?: boolean }> {
   if (!configureVapid()) {
     return { ok: false, error: "VAPID keys belum dikonfigurasi di server." };
   }
@@ -174,12 +192,68 @@ export async function sendSingleDeviceTestPush(
           auth: dev.pushAuth,
         },
       },
-      JSON.stringify(payload)
+      JSON.stringify(payload),
+      WEB_PUSH_OPTIONS
     );
     return { ok: true };
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Gagal mengirim push test";
-    return { ok: false, error: msg };
+    const statusCode =
+      typeof err === "object" && err !== null && "statusCode" in err
+        ? Number((err as { statusCode?: number }).statusCode)
+        : 0;
+    const body =
+      typeof err === "object" && err !== null && "body" in err
+        ? String((err as { body?: unknown }).body ?? "").trim()
+        : "";
+    const rawMsg =
+      err instanceof Error ? err.message : "Gagal mengirim push test";
+
+    console.warn(
+      `[WebPush Test Error device=${dev.id} status=${statusCode}]: ${rawMsg} ${body}`
+    );
+
+    const isStaleSub =
+      statusCode === 404 ||
+      statusCode === 410 ||
+      body.includes("VapidPkHashMismatch") ||
+      body.includes("ExpiredSubscription") ||
+      body.includes("Unregistered");
+
+    if (isStaleSub) {
+      await prisma.unitDeviceAccess
+        .update({
+          where: { id: dev.id },
+          data: {
+            pushEndpoint: null,
+            pushP256dh: null,
+            pushAuth: null,
+          },
+        })
+        .catch(() => {});
+
+      return {
+        ok: false,
+        needsResubscribe: true,
+        error:
+          "Langganan notifikasi perangkat ini sudah kedaluwarsa atau tidak cocok dengan kunci VAPID server. Silakan klik 'Aktifkan Notifikasi HP' ulang.",
+      };
+    }
+
+    if (statusCode === 400 && body.includes("BadJwtToken")) {
+      return {
+        ok: false,
+        error:
+          "Konfigurasi VAPID server ditolak Apple Push (BadJwtToken). Pastikan VAPID_SUBJECT di Vercel memakai email/domain valid (bukan .local) dan VAPID keys tanpa spasi/baris baru.",
+      };
+    }
+
+    const detail = statusCode
+      ? `HTTP ${statusCode}${body ? ` (${body.slice(0, 120)})` : ""}`
+      : rawMsg;
+    return {
+      ok: false,
+      error: `Gagal mengirim notifikasi ke layanan push: ${detail}`,
+    };
   }
 }
 
