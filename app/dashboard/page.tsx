@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
+import { auth } from "@/auth";
 import {
   DAMAGE_CATEGORIES,
   getDamageCategoryLabel,
@@ -18,11 +19,15 @@ import { ArrowRight } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardOverviewPage() {
+  const session = await auth();
+  const isTeknisi = session?.user?.role === "TEKNISI";
+
   // 1. Ambil KPI Metrics
   const [
     totalReports,
     pendingReports,
     inProgressReports,
+    resolvedReports,
     activeIotCount,
     aiOverviewData,
     units,
@@ -30,6 +35,7 @@ export default async function DashboardOverviewPage() {
     prisma.damageReport.count(),
     prisma.damageReport.count({ where: { status: ReportStatus.PENDING } }),
     prisma.damageReport.count({ where: { status: ReportStatus.IN_PROGRESS } }),
+    prisma.damageReport.count({ where: { status: ReportStatus.RESOLVED } }),
     prisma.iotDevice.count({ where: { isActive: true, unitId: { not: null } } }),
     getOverviewAiInsightsData(),
     prisma.unit.findMany({
@@ -72,15 +78,7 @@ export default async function DashboardOverviewPage() {
     (unit) => getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive
   ).length;
 
-  // Satu kotak: satu angka dan satu baris keterangan
-  const stats = [
-    {
-      label: "Diproses",
-      value: inProgressReports,
-      total: `dari ${totalReports} laporan`,
-      surface: "bg-blue-50",
-      ink: "text-blue-800",
-    },
+  const developerStaticStats = [
     {
       label: "Garansi aktif",
       value: activeWarrantyCount,
@@ -105,43 +103,111 @@ export default async function DashboardOverviewPage() {
           Ringkasan
         </h1>
         <p className="text-base text-slate-600 mt-2">
-          Laporan kerusakan, garansi, dan kondisi rumah di semua blok
+          {isTeknisi
+            ? "Pantau pekerjaan perbaikan rumah dari laporan penghuni"
+            : "Laporan kerusakan, garansi, dan kondisi rumah di semua blok"}
         </p>
       </div>
 
-      {/* 1. Empat angka utama; kotak pertama membuka daftar laporan */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <Link
-          href="/dashboard/reports"
-          className={`group rounded-xl p-5 sm:p-6 transition-colors ${
-            pendingReports > 0
-              ? "bg-amber-100 hover:bg-amber-200 text-amber-900"
-              : "bg-slate-100 hover:bg-slate-200 text-slate-800"
-          }`}
-        >
-          <h2 className="text-base font-medium">Perlu ditangani</h2>
-          <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
-            {pendingReports}
-          </p>
-          <p className="mt-4 flex items-center gap-2 text-base">
-            <span className="underline underline-offset-4">Lihat laporan</span>
-            <ArrowRight className="hidden sm:block w-4 h-4" />
-          </p>
-        </Link>
-
-        {stats.map((stat) => (
-          <section
-            key={stat.label}
-            className={`rounded-xl p-5 sm:p-6 ${stat.surface} ${stat.ink}`}
+      {/* 1. Kartu Ringkasan Utama (Role-Aware) */}
+      {isTeknisi ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Link
+            href="/dashboard/reports?status=PENDING"
+            className={`group rounded-xl p-5 sm:p-6 transition-colors ${
+              pendingReports > 0
+                ? "bg-amber-100 hover:bg-amber-200 text-amber-900"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+            }`}
           >
-            <h2 className="text-base font-medium">{stat.label}</h2>
+            <h2 className="text-base font-medium">Perlu ditangani</h2>
             <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
-              {stat.value}
+              {pendingReports}
             </p>
-            <p className="mt-4 text-base">{stat.total}</p>
-          </section>
-        ))}
-      </div>
+            <p className="mt-4 flex items-center gap-2 text-base">
+              <span className="underline underline-offset-4">Buka antrean</span>
+              <ArrowRight className="hidden sm:block w-4 h-4" />
+            </p>
+          </Link>
+
+          <Link
+            href="/dashboard/reports?status=IN_PROGRESS"
+            className="group rounded-xl p-5 sm:p-6 transition-colors bg-blue-50 hover:bg-blue-100 text-blue-800"
+          >
+            <h2 className="text-base font-medium">Sedang dikerjakan</h2>
+            <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+              {inProgressReports}
+            </p>
+            <p className="mt-4 flex items-center gap-2 text-base">
+              <span className="underline underline-offset-4">Lanjutkan</span>
+              <ArrowRight className="hidden sm:block w-4 h-4" />
+            </p>
+          </Link>
+
+          <Link
+            href="/dashboard/reports?status=RESOLVED"
+            className="group rounded-xl p-5 sm:p-6 transition-colors bg-emerald-50 hover:bg-emerald-100 text-emerald-800"
+          >
+            <h2 className="text-base font-medium">Selesai</h2>
+            <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+              {resolvedReports}
+            </p>
+            <p className="mt-4 flex items-center gap-2 text-base">
+              <span className="underline underline-offset-4">Lihat arsip</span>
+              <ArrowRight className="hidden sm:block w-4 h-4" />
+            </p>
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <Link
+            href="/dashboard/reports?status=PENDING"
+            className={`group rounded-xl p-5 sm:p-6 transition-colors ${
+              pendingReports > 0
+                ? "bg-amber-100 hover:bg-amber-200 text-amber-900"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+            }`}
+          >
+            <h2 className="text-base font-medium">Perlu ditangani</h2>
+            <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+              {pendingReports}
+            </p>
+            <p className="mt-4 flex items-center gap-2 text-base">
+              <span className="underline underline-offset-4">Lihat laporan</span>
+              <ArrowRight className="hidden sm:block w-4 h-4" />
+            </p>
+          </Link>
+
+          <Link
+            href="/dashboard/reports?status=IN_PROGRESS"
+            className="group rounded-xl p-5 sm:p-6 transition-colors bg-blue-50 hover:bg-blue-100 text-blue-800"
+          >
+            <h2 className="text-base font-medium">Diproses</h2>
+            <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+              {inProgressReports}
+            </p>
+            <p className="mt-4 flex items-center gap-2 text-base">
+              <span className="underline underline-offset-4">
+                dari {totalReports} laporan
+              </span>
+              <ArrowRight className="hidden sm:block w-4 h-4" />
+            </p>
+          </Link>
+
+          {developerStaticStats.map((stat) => (
+            <section
+              key={stat.label}
+              className={`rounded-xl p-5 sm:p-6 ${stat.surface} ${stat.ink}`}
+            >
+              <h2 className="text-base font-medium">{stat.label}</h2>
+              <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+                {stat.value}
+              </p>
+              <p className="mt-4 text-base">{stat.total}</p>
+            </section>
+          ))}
+        </div>
+      )}
 
       {/* 2. Potongan rumah dan saran perawatan */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">

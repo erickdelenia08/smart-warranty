@@ -306,11 +306,7 @@ export default function AiDeveloperPanel({
             {reportSummary && (
               <p className="mt-4 text-ui text-slate-600">
                 {reportSummary.categoryLabel}:{" "}
-                {parseSubIssues(reportSummary.subIssues).join(", ")} (
-                {reportSummary.serviceType === "WARRANTY"
-                  ? "garansi"
-                  : "home care"}
-                )
+                {parseSubIssues(reportSummary.subIssues).join(", ")}
               </p>
             )}
 

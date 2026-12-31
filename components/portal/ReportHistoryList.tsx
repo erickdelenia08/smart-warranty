@@ -20,6 +20,7 @@ export interface ReportItem {
   repairPhotoUrl?: string | null;
   serviceType: ServiceType;
   status: ReportStatus;
+  technicianName?: string | null;
   repairNote: string | null;
   createdAt: string | Date;
 }
@@ -53,13 +54,13 @@ function getReportLabel(report: ReportItem): string {
   return getDamageCategoryLabel(report.category, report.customCategory);
 }
 
-/** Tanggal dan jenis layanan dalam satu baris: "29 Des 2026, klaim garansi" */
+/** Tanggal laporan (dan nama teknisi jika sudah ada) */
 function getReportMeta(report: ReportItem): string {
-  const service =
-    report.serviceType === ServiceType.WARRANTY
-      ? "klaim garansi"
-      : "perawatan mandiri";
-  return `${formatDate(report.createdAt)}, ${service}`;
+  const dateText = formatDate(report.createdAt);
+  if (report.technicianName?.trim()) {
+    return `${dateText} • Teknisi: ${report.technicianName.trim()}`;
+  }
+  return dateText;
 }
 
 function RepairProgress({ status }: { status: ReportStatus }) {
@@ -142,11 +143,22 @@ function ReportDetails({
         </div>
       )}
 
-      {/* Kotak Catatan & Foto Hasil Perbaikan Teknisi bila sudah diisi */}
-      {(report.repairNote || report.repairPhotoUrl) && (
+      {/* Kotak Teknisi, Catatan & Foto Hasil Perbaikan bila sudah diisi */}
+      {(report.technicianName || report.repairNote || report.repairPhotoUrl) && (
         <div className="p-4 bg-slate-50 rounded-xl text-base space-y-3">
-          {report.repairNote && (
+          {report.technicianName && (
             <div>
+              <p className="font-medium text-slate-900">Teknisi pelaksana</p>
+              <p className="mt-0.5 text-slate-700">{report.technicianName}</p>
+            </div>
+          )}
+
+          {report.repairNote && (
+            <div
+              className={
+                report.technicianName ? "pt-3 border-t border-slate-200" : ""
+              }
+            >
               <p className="font-medium text-slate-900">Catatan teknisi</p>
               <p className="mt-1 leading-relaxed text-slate-700">
                 {report.repairNote}
@@ -157,7 +169,9 @@ function ReportDetails({
           {report.repairPhotoUrl && (
             <div
               className={
-                report.repairNote ? "pt-3 border-t border-slate-200" : ""
+                report.repairNote || report.technicianName
+                  ? "pt-3 border-t border-slate-200"
+                  : ""
               }
             >
               <p className="font-medium text-slate-900 mb-2">

@@ -155,6 +155,7 @@ export async function GET(
           repairPhotoUrl: r.repairPhotoUrl,
           serviceType: r.serviceType,
           status: r.status,
+          technicianName: r.technicianName,
           repairNote: r.repairNote,
           createdAt: r.createdAt,
           updatedAt: r.updatedAt,

@@ -5,8 +5,9 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
-import { getWarrantyStatus } from "@/lib/constants";
+import { getPlainLanguageSensorHint, getWarrantyStatus } from "@/lib/constants";
 import { generateUnitAiInsight } from "@/lib/ai";
+import { notifyStaffNewReport } from "@/lib/notifications";
 import {
   DEVICE_TOKEN_COOKIE,
   LAST_UNIT_COOKIE,
@@ -71,15 +72,69 @@ export async function GET(request: Request) {
         { description: { contains: search } },
         { subIssues: { contains: search } },
         { reporterWa: { contains: search } },
+        { technicianName: { contains: search } },
       ];
     }
 
-    const reports = await prisma.damageReport.findMany({
+    const reportsRaw = await prisma.damageReport.findMany({
       where,
       include: {
-        unit: true,
+        unit: {
+          select: {
+            id: true,
+            blockCode: true,
+            cluster: true,
+            houseType: true,
+            ownerName: true,
+            hasSensor: true,
+            devices: {
+              where: { isActive: true },
+              select: { id: true },
+            },
+            sensorLogs: {
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: {
+                temperature: true,
+                humidity: true,
+                gasLevel: true,
+                alertLevel: true,
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
+    });
+
+    const reports = reportsRaw.map((r) => {
+      const hasIot = r.unit.hasSensor || r.unit.devices.length > 0;
+      const latestSensor = r.unit.sensorLogs[0] ?? null;
+      return {
+        id: r.id,
+        unitId: r.unitId,
+        category: r.category,
+        customCategory: r.customCategory,
+        subIssues: r.subIssues,
+        description: r.description,
+        photoUrl: r.photoUrl,
+        repairPhotoUrl: r.repairPhotoUrl,
+        reporterWa: r.reporterWa,
+        serviceType: r.serviceType,
+        status: r.status,
+        technicianName: r.technicianName,
+        repairNote: r.repairNote,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+        sensorHint: getPlainLanguageSensorHint(latestSensor, hasIot),
+        unit: {
+          id: r.unit.id,
+          blockCode: r.unit.blockCode,
+          cluster: r.unit.cluster,
+          houseType: r.unit.houseType,
+          ownerName: r.unit.ownerName,
+        },
+      };
     });
 
     return NextResponse.json(reports, {
@@ -264,6 +319,22 @@ export async function POST(request: Request) {
         unit: true,
       },
     });
+
+    // 6b. Kirim Web Push Notification ke staff (DEVELOPER/TEKNISI) secara aman
+    try {
+      await notifyStaffNewReport({
+        id: newReport.id,
+        category: newReport.category,
+        customCategory: newReport.customCategory,
+        subIssues: newReport.subIssues,
+        unit: {
+          blockCode: newReport.unit.blockCode,
+          cluster: newReport.unit.cluster,
+        },
+      });
+    } catch (err) {
+      console.error("[Report Staff Push Notify Error]:", err);
+    }
 
     // 7. Auto-generate saran AI untuk Teknisi & Developer (tanpa kirim spam notifikasi ke penghuni)
     after(async () => {

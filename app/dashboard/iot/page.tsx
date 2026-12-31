@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import IotMonitoringDashboard from "@/components/iot/IotMonitoringDashboard";
 
-// export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 
 export default async function DashboardIotPage() {
   const session = await auth();

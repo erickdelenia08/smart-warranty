@@ -105,3 +105,100 @@ export async function PATCH(
     );
   }
 }
+
+/**
+ * DELETE /api/units/[id]
+ * Khusus role DEVELOPER (Pilihan A — audit retensi):
+ * - Jika unit memiliki >= 1 laporan kerusakan: tolak dengan HTTP 409.
+ * - Jika 0 laporan: lepas IotDevice (unitId = null), hapus sensorLogs & aiInsights, lalu hapus unit dalam $transaction.
+ */
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (session.user.role !== "DEVELOPER") {
+      return NextResponse.json(
+        {
+          error:
+            "Akses ditolak: Hanya role DEVELOPER yang dapat menghapus unit",
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const { id } = await params;
+    if (!id?.trim()) {
+      return NextResponse.json(
+        { error: "ID unit wajib disertakan" },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const existing = await prisma.unit.findUnique({
+      where: { id },
+      select: { id: true, blockCode: true, qrToken: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Unit properti tidak ditemukan" },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const reportCount = await prisma.damageReport.count({
+      where: { unitId: id },
+    });
+
+    if (reportCount > 0) {
+      return NextResponse.json(
+        {
+          error: `Unit Blok ${existing.blockCode} tidak dapat dihapus karena sudah memiliki ${reportCount} riwayat laporan kerusakan demi kepentingan arsip garansi.`,
+          reportCount,
+        },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.iotDevice.updateMany({
+        where: { unitId: id },
+        data: { unitId: null },
+      });
+      await tx.sensorLog.deleteMany({
+        where: { unitId: id },
+      });
+      await tx.aiRecommendation.deleteMany({
+        where: { unitId: id },
+      });
+      await tx.unit.delete({
+        where: { id },
+      });
+    });
+
+    revalidatePath("/dashboard/units");
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/iot");
+    revalidatePath(buildUnitPortalPath(existing.qrToken));
+
+    return NextResponse.json(
+      { deleted: true, id },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  } catch (error) {
+    console.error("[API DELETE Unit Error]:", error);
+    return NextResponse.json(
+      { error: "Gagal menghapus unit properti" },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}

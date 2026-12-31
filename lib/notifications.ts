@@ -655,3 +655,83 @@ export async function notifyUnitReportStatusUpdate(
     tag: `unit-report-${report.id}-${report.status}`,
   });
 }
+
+/**
+ * Mengirim Web Push Notification ke seluruh perangkat staff (DEVELOPER/TEKNISI)
+ * yang berlangganan notifikasi laporan baru.
+ * Menggunakan Promise.allSettled dan membersihkan otomatis endpoint 404/410.
+ */
+export async function notifyStaffNewReport(report: {
+  id: string;
+  category: DamageCategory;
+  customCategory?: string | null;
+  subIssues: string;
+  unit: {
+    blockCode: string;
+    cluster: string;
+  };
+}): Promise<{ sent: number; failed: number; skipped?: boolean }> {
+  if (!configureVapid()) {
+    console.warn(
+      "[StaffWebPush] VAPID keys belum diatur di .env — pengiriman push staff dilewati."
+    );
+    return { sent: 0, failed: 0, skipped: true };
+  }
+
+  const subscriptions = await prisma.staffPushSubscription.findMany();
+  if (subscriptions.length === 0) {
+    return { sent: 0, failed: 0 };
+  }
+
+  const categoryLabel = getDamageCategoryLabel(
+    report.category,
+    report.customCategory
+  );
+  const title = `Laporan Baru • Blok ${report.unit.blockCode}`;
+  const body = `Keluhan ${categoryLabel} (${report.unit.cluster}) masuk dan perlu ditangani.`;
+
+  const serialized = JSON.stringify({
+    title,
+    body,
+    url: "/dashboard/reports?status=PENDING",
+    tag: `staff-new-report-${report.id}`,
+  });
+
+  let sent = 0;
+  let failed = 0;
+
+  await Promise.allSettled(
+    subscriptions.map(async (sub) => {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: sub.p256dh,
+              auth: sub.auth,
+            },
+          },
+          serialized,
+          WEB_PUSH_OPTIONS
+        );
+        sent += 1;
+      } catch (err: unknown) {
+        failed += 1;
+        const statusCode =
+          typeof err === "object" && err !== null && "statusCode" in err
+            ? Number((err as { statusCode?: number }).statusCode)
+            : 0;
+
+        if (statusCode === 404 || statusCode === 410) {
+          await prisma.staffPushSubscription
+            .delete({ where: { id: sub.id } })
+            .catch(() => {});
+        } else {
+          console.warn(`[StaffWebPush Error sub=${sub.id}]:`, err);
+        }
+      }
+    })
+  );
+
+  return { sent, failed };
+}

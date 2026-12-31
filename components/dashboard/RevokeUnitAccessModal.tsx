@@ -177,7 +177,7 @@ function RevokeUnitAccessModalContent({
             </p>
             <p className="text-xs text-red-800">
               Penghuni lama tidak dapat lagi membuka portal atau mengirim
-              laporan kerusakan. Riwayat tiket laporan, perangkat IoT, dan log
+              laporan kerusakan. Riwayat laporan, perangkat IoT, dan log
               sensor tetap tersimpan aman.
             </p>
           </div>

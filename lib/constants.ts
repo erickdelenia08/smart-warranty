@@ -171,3 +171,50 @@ export function isAlertEscalation(
 ): boolean {
   return ALERT_SEVERITY[current] > ALERT_SEVERITY[previous ?? AlertLevel.NORMAL];
 }
+
+export interface PlainLanguageSensorLogInput {
+  temperature: number;
+  humidity: number;
+  gasLevel: number;
+  alertLevel: AlertLevel | string;
+}
+
+/**
+ * Mengembalikan 1 kalimat bahasa awam (tanpa angka mentah) untuk membantu teknisi
+ * HANYA jika unit memakai sensor IoT dan kondisi sensor terakhir tidak NORMAL.
+ * Mengembalikan null jika unit non-IoT atau kondisi sensor normal.
+ */
+export function getPlainLanguageSensorHint(
+  latestSensorLog: PlainLanguageSensorLogInput | null | undefined,
+  hasSensor: boolean
+): string | null {
+  if (!hasSensor || !latestSensorLog) {
+    return null;
+  }
+
+  if (latestSensorLog.alertLevel === AlertLevel.NORMAL) {
+    return null;
+  }
+
+  const findings: string[] = [];
+  if (latestSensorLog.gasLevel >= 400) {
+    findings.push("terdeteksi bau gas atau asap yang perlu segera dicek");
+  }
+  if (latestSensorLog.humidity > 75) {
+    findings.push("ruangan terpantau cukup lembap");
+  }
+  if (latestSensorLog.temperature > 34) {
+    findings.push("suhu ruangan terpantau cukup panas");
+  }
+
+  if (findings.length === 0) {
+    return "Sensor rumah mendeteksi kondisi ruangan kurang nyaman, mohon ikut diperiksa saat kunjungan.";
+  }
+
+  if (findings.length === 1) {
+    return `Catatan sensor rumah: ${findings[0]}, mohon ikut diperiksa saat kunjungan.`;
+  }
+
+  const last = findings.pop();
+  return `Catatan sensor rumah: ${findings.join(", ")} serta ${last}, mohon ikut diperiksa saat kunjungan.`;
+}

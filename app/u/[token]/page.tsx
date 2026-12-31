@@ -239,6 +239,7 @@ export default async function ResidentPortalPage({
       repairPhotoUrl: r.repairPhotoUrl,
       serviceType: r.serviceType,
       status: r.status,
+      technicianName: r.technicianName,
       repairNote: r.repairNote,
       createdAt: r.createdAt.toISOString(),
     })),

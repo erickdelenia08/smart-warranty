@@ -15,11 +15,14 @@ import {
   CheckCircle2,
   RotateCcw,
   Cpu,
+  Trash2,
 } from "lucide-react";
 import BlockPlate from "@/components/ui/BlockPlate";
 import type { UnitRowItem } from "@/lib/units";
 import UnitQrModal from "./UnitQrModal";
 import EditUnitOwnerModal from "./EditUnitOwnerModal";
+import EditUnitWarrantyModal from "./EditUnitWarrantyModal";
+import DeleteUnitModal from "./DeleteUnitModal";
 import RevokeUnitAccessModal from "./RevokeUnitAccessModal";
 import EditUnitSensorModal, {
   StandbyDeviceOption,
@@ -80,9 +83,13 @@ export default function UnitsTableManager({
   const [qrBannerMessage, setQrBannerMessage] = useState<string | null>(null);
   const [selectedUnitForEdit, setSelectedUnitForEdit] =
     useState<UnitRowItem | null>(null);
+  const [selectedUnitForWarranty, setSelectedUnitForWarranty] =
+    useState<UnitRowItem | null>(null);
   const [selectedUnitForSensor, setSelectedUnitForSensor] =
     useState<UnitRowItem | null>(null);
   const [selectedUnitForRevoke, setSelectedUnitForRevoke] =
+    useState<UnitRowItem | null>(null);
+  const [selectedUnitForDelete, setSelectedUnitForDelete] =
     useState<UnitRowItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
@@ -247,6 +254,37 @@ export default function UnitsTableManager({
     );
   };
 
+  const handleEditWarrantySuccess = (updatedUnit: UnitRowItem) => {
+    setUnits((prev) =>
+      prev.map((u) => (u.id === updatedUnit.id ? updatedUnit : u))
+    );
+    setSelectedUnitForWarranty(null);
+    showPageToast(
+      `Masa garansi Blok ${updatedUnit.blockCode} berhasil diperbarui (${updatedUnit.warrantyDays} hari).`
+    );
+  };
+
+  const handleDeleteUnitSuccess = (deletedId: string, blockCode: string) => {
+    const deletedUnit = units.find((u) => u.id === deletedId);
+    if (deletedUnit && deletedUnit.devices.length > 0) {
+      const detachedDevices: StandbyDeviceOption[] = deletedUnit.devices.map(
+        (d) => ({
+          id: d.id,
+          deviceCode: d.deviceCode,
+          mode: d.mode,
+        })
+      );
+      setStandbyDevices((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const additions = detachedDevices.filter((d) => !existingIds.has(d.id));
+        return [...prev, ...additions];
+      });
+    }
+    setUnits((prev) => prev.filter((u) => u.id !== deletedId));
+    setSelectedUnitForDelete(null);
+    showPageToast(`Unit Blok ${blockCode} berhasil dihapus.`);
+  };
+
   const handleRevokeAccessSuccess = (rotatedUnit: UnitRowItem) => {
     setUnits((prev) =>
       prev.map((u) => (u.id === rotatedUnit.id ? rotatedUnit : u))
@@ -391,6 +429,15 @@ export default function UnitsTableManager({
                             year: "numeric",
                           })}
                         </div>
+                        <button
+                          type="button"
+                          title="Perpanjang atau ubah masa garansi"
+                          aria-label={`Perpanjang garansi Blok ${unit.blockCode}`}
+                          onClick={() => setSelectedUnitForWarranty(unit)}
+                          className="py-1 text-slate-600 underline underline-offset-4 hover:text-slate-950 transition-colors cursor-pointer"
+                        >
+                          Perpanjang Garansi
+                        </button>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="flex flex-col items-start">
@@ -481,6 +528,21 @@ export default function UnitsTableManager({
                           >
                             <ShieldOff className="w-4 h-4 text-red-600" />
                             <span>Cabut akses</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            title={
+                              unit._count.reports > 0
+                                ? "Unit memiliki laporan kerusakan — lihat info arsip"
+                                : "Hapus Unit"
+                            }
+                            aria-label={`Hapus unit Blok ${unit.blockCode}`}
+                            onClick={() => setSelectedUnitForDelete(unit)}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-ui font-medium text-slate-700 bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span>Hapus Unit</span>
                           </button>
                         </div>
                       </td>
@@ -785,6 +847,13 @@ export default function UnitsTableManager({
         onSuccess={handleEditOwnerSuccess}
       />
 
+      {/* 5a. Modal Perpanjang Garansi Unit */}
+      <EditUnitWarrantyModal
+        unit={selectedUnitForWarranty}
+        onClose={() => setSelectedUnitForWarranty(null)}
+        onSuccess={handleEditWarrantySuccess}
+      />
+
       {/* 5b. Modal Atur Status Sensor IoT Unit */}
       <EditUnitSensorModal
         unit={selectedUnitForSensor}
@@ -798,6 +867,13 @@ export default function UnitsTableManager({
         unit={selectedUnitForRevoke}
         onClose={() => setSelectedUnitForRevoke(null)}
         onSuccess={handleRevokeAccessSuccess}
+      />
+
+      {/* 7. Modal Hapus Unit (Blokir jika punya laporan) */}
+      <DeleteUnitModal
+        unit={selectedUnitForDelete}
+        onClose={() => setSelectedUnitForDelete(null)}
+        onSuccess={handleDeleteUnitSuccess}
       />
     </div>
   );

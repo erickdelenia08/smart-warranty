@@ -4,8 +4,10 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
-import { updateReportSchema } from "@/lib/validations";
+import { getPlainLanguageSensorHint } from "@/lib/constants";
+import { updateReportSchema, validateReportTransition } from "@/lib/validations";
 import { notifyUnitReportStatusUpdate } from "@/lib/notifications";
+import { NO_STORE_HEADERS } from "@/lib/units";
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -106,6 +108,12 @@ export async function PATCH(
       const statusRaw = getOptionalString("status");
       if (statusRaw !== undefined && statusRaw.trim() !== "") {
         rawBody.status = statusRaw.trim();
+      }
+
+      const technicianNameRaw = getOptionalString("technicianName");
+      if (technicianNameRaw !== undefined) {
+        const trimmed = technicianNameRaw.trim();
+        rawBody.technicianName = trimmed.length > 0 ? trimmed : null;
       }
 
       const repairNoteRaw = getOptionalString("repairNote");
@@ -215,10 +223,47 @@ export async function PATCH(
         updateData.repairPhotoUrl === "" ? null : updateData.repairPhotoUrl;
     }
 
-    const updatedReport = await prisma.damageReport.update({
+    const normalizedTechnicianName =
+      updateData.technicianName !== undefined
+        ? updateData.technicianName && updateData.technicianName.trim().length > 0
+          ? updateData.technicianName.trim()
+          : null
+        : undefined;
+
+    const nextStatus = updateData.status ?? existingReport.status;
+    const effectiveTechnicianName =
+      normalizedTechnicianName !== undefined
+        ? normalizedTechnicianName
+        : existingReport.technicianName;
+    const effectiveRepairPhotoUrl =
+      nextRepairPhotoUrl !== undefined
+        ? nextRepairPhotoUrl
+        : existingReport.repairPhotoUrl;
+
+    // Tegakkan transisi status 1-arah strict di server
+    const transitionCheck = validateReportTransition({
+      currentStatus: existingReport.status,
+      nextStatus,
+      technicianName: effectiveTechnicianName,
+      hasRepairPhoto: Boolean(
+        effectiveRepairPhotoUrl && effectiveRepairPhotoUrl.trim().length > 0
+      ),
+    });
+
+    if (!transitionCheck.valid) {
+      return NextResponse.json(
+        { error: transitionCheck.error },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const updatedReportRaw = await prisma.damageReport.update({
       where: { id },
       data: {
         ...(updateData.status && { status: updateData.status }),
+        ...(normalizedTechnicianName !== undefined && {
+          technicianName: normalizedTechnicianName,
+        }),
         ...(updateData.repairNote !== undefined && {
           repairNote: updateData.repairNote,
         }),
@@ -239,36 +284,91 @@ export async function PATCH(
         }),
       },
       include: {
-        unit: true,
+        unit: {
+          select: {
+            id: true,
+            blockCode: true,
+            cluster: true,
+            houseType: true,
+            ownerName: true,
+            hasSensor: true,
+            devices: {
+              where: { isActive: true },
+              select: { id: true },
+            },
+            sensorLogs: {
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: {
+                temperature: true,
+                humidity: true,
+                gasLevel: true,
+                alertLevel: true,
+              },
+            },
+          },
+        },
       },
     });
 
     const statusChanged =
-      Boolean(updateData.status) && updatedReport.status !== existingReport.status;
+      Boolean(updateData.status) &&
+      updatedReportRaw.status !== existingReport.status;
     const noteChanged =
       updateData.repairNote !== undefined &&
-      updatedReport.repairNote !== existingReport.repairNote;
+      updatedReportRaw.repairNote !== existingReport.repairNote;
     const repairPhotoChanged =
       nextRepairPhotoUrl !== undefined &&
-      updatedReport.repairPhotoUrl !== existingReport.repairPhotoUrl;
+      updatedReportRaw.repairPhotoUrl !== existingReport.repairPhotoUrl;
 
     if (statusChanged || noteChanged || repairPhotoChanged) {
       // Await agar Vercel Serverless tidak membekukan proses sebelum push terkirim
       // (mencegah notifikasi tertunda 1 langkah ke request berikutnya)
       try {
-        await notifyUnitReportStatusUpdate(updatedReport.unitId, {
-          id: updatedReport.id,
-          category: updatedReport.category,
-          customCategory: updatedReport.customCategory,
-          status: updatedReport.status,
-          repairNote: updatedReport.repairNote,
+        await notifyUnitReportStatusUpdate(updatedReportRaw.unitId, {
+          id: updatedReportRaw.id,
+          category: updatedReportRaw.category,
+          customCategory: updatedReportRaw.customCategory,
+          status: updatedReportRaw.status,
+          repairNote: updatedReportRaw.repairNote,
         });
       } catch (err) {
         console.error("[Report Update Notify Error]:", err);
       }
     }
 
-    return NextResponse.json(updatedReport);
+    const hasIot =
+      updatedReportRaw.unit.hasSensor ||
+      updatedReportRaw.unit.devices.length > 0;
+    const latestSensor = updatedReportRaw.unit.sensorLogs[0] ?? null;
+
+    const responsePayload = {
+      id: updatedReportRaw.id,
+      unitId: updatedReportRaw.unitId,
+      category: updatedReportRaw.category,
+      customCategory: updatedReportRaw.customCategory,
+      subIssues: updatedReportRaw.subIssues,
+      description: updatedReportRaw.description,
+      photoUrl: updatedReportRaw.photoUrl,
+      repairPhotoUrl: updatedReportRaw.repairPhotoUrl,
+      reporterWa: updatedReportRaw.reporterWa,
+      serviceType: updatedReportRaw.serviceType,
+      status: updatedReportRaw.status,
+      technicianName: updatedReportRaw.technicianName,
+      repairNote: updatedReportRaw.repairNote,
+      createdAt: updatedReportRaw.createdAt,
+      updatedAt: updatedReportRaw.updatedAt,
+      sensorHint: getPlainLanguageSensorHint(latestSensor, hasIot),
+      unit: {
+        id: updatedReportRaw.unit.id,
+        blockCode: updatedReportRaw.unit.blockCode,
+        cluster: updatedReportRaw.unit.cluster,
+        houseType: updatedReportRaw.unit.houseType,
+        ownerName: updatedReportRaw.unit.ownerName,
+      },
+    };
+
+    return NextResponse.json(responsePayload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error("[API PATCH Report Error]:", error);
     return NextResponse.json(
