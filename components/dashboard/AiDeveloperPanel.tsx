@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, RefreshCw, Loader2, Building } from "lucide-react";
+import { RefreshCw, Loader2 } from "lucide-react";
+import BlockPlate from "@/components/ui/BlockPlate";
 
 interface AiDeveloperPanelProps {
   initialAdvice: string;
-  initialRiskScore: number;
-  initialUpdatedAt: string;
+  initialRiskScore: number | null;
+  initialUpdatedAt: string | null;
   unitBlockCode: string;
   unitId: string;
 }
@@ -58,67 +59,65 @@ export default function AiDeveloperPanel({
     <div className="flex flex-col h-full justify-between">
       <div>
         {/* Header Panel */}
-        <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-slate-900 leading-none">
-                AI Building Insights
-              </h3>
-              <p className="text-[10px] text-slate-400 mt-0.5">
-                Rekomendasi pencegahan & pemeliharaan struktur
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-medium text-slate-900">
+              Saran perawatan
+            </h2>
+            <p className="text-ui text-slate-500 mt-1">
+              Hasil analisis AI untuk satu rumah
+            </p>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-md">
-              <Building className="w-3 h-3 text-slate-500" />
-              <span>Unit {unitBlockCode}</span>
-            </span>
-
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-              Risiko: {riskScore}%
-            </span>
-          </div>
+          <BlockPlate code={unitBlockCode} />
         </div>
 
+        {riskScore !== null && (
+          <p className="mt-6 text-ui text-slate-600">
+            Risiko kerusakan
+            <span
+              className={`block mt-1 text-3xl font-medium leading-none tabular-nums ${
+                riskScore > 50 ? "text-amber-700" : "text-slate-900"
+              }`}
+            >
+              {riskScore}
+              <span className="text-ui font-normal text-slate-500"> dari 100</span>
+            </span>
+          </p>
+        )}
+
         {errorMsg && (
-          <div className="mb-3 p-2 text-xs bg-red-50 text-red-700 border border-red-200 rounded-lg">
+          <div className="mt-4 p-3 text-ui bg-red-50 text-red-700 border border-red-200 rounded-lg">
             {errorMsg}
           </div>
         )}
 
-        {/* Content Box */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700 leading-relaxed font-normal">
+        <p className="mt-4 text-base text-slate-700 leading-relaxed">
           {advice ||
-            "Belum ada rekomendasi khusus. Seluruh sistem struktural unit terpantau dalam parameter operasional yang memadai."}
-        </div>
+            "Belum ada analisis untuk rumah ini. Tekan Analisis ulang untuk memulai."}
+        </p>
       </div>
 
       {/* Footer & Action */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <span className="text-[10px] text-slate-400">
-          Pembaruan: {updatedAt}
+      <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col items-start gap-3">
+        <span className="text-xs text-slate-400">
+          {updatedAt ? `Diperbarui ${updatedAt}` : "Belum pernah dianalisis"}
         </span>
 
         <button
           type="button"
           onClick={handleReanalyze}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:bg-slate-100 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+          className="w-full justify-center inline-flex items-center gap-2 px-3 h-11 text-ui font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
         >
           {loading ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-600" />
+              <Loader2 className="w-4 h-4 animate-spin text-slate-600" />
               <span>Menganalisis...</span>
             </>
           ) : (
             <>
-              <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
-              <span>Analisis Ulang</span>
+              <RefreshCw className="w-4 h-4 text-slate-600" />
+              <span>Analisis ulang</span>
             </>
           )}
         </button>

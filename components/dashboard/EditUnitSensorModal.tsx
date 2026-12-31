@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Cpu, AlertCircle, Loader2, CheckCircle2 } from "lucide-react";
+import { X, AlertCircle, Loader2, CheckCircle2 } from "lucide-react";
 import type { UnitRowItem } from "@/lib/units";
 
 export interface StandbyDeviceOption {
@@ -106,17 +106,14 @@ function EditUnitSensorModalContent({
         {/* Header */}
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-slate-900 text-white">
-              <Cpu className="w-4 h-4 text-emerald-400" />
-            </div>
             <div>
               <h3
                 id="edit-unit-sensor-modal-title"
-                className="text-sm font-bold text-slate-900"
+                className="text-base font-medium text-slate-900"
               >
-                Atur Sensor IoT Unit
+                Sensor di rumah ini
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Blok {unit.blockCode} &bull; {unit.cluster}
               </p>
             </div>
@@ -135,9 +132,9 @@ function EditUnitSensorModalContent({
         {error && (
           <div
             role="alert"
-            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-start gap-2"
+            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-ui text-red-700 flex items-start gap-2"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-1" />
             <span>{error}</span>
           </div>
         )}
@@ -145,26 +142,26 @@ function EditUnitSensorModalContent({
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Pilihan Memakai Sensor / Tanpa Sensor */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-700">
-              Status Pemakaian Sensor IoT
+            <label className="block text-ui font-medium text-slate-700">
+              Pemakaian sensor
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setHasSensor(true)}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                   hasSensor
-                    ? "border-emerald-600 bg-emerald-50 text-emerald-950 shadow-2xs"
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-950"
                     : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-bold">Memakai Sensor</span>
+                  <span className="text-ui font-medium">Memakai sensor</span>
                   {hasSensor && (
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   )}
                 </div>
-                <p className="text-[10px] text-slate-500 mt-1 leading-snug">
+                <p className="text-xs text-slate-500 mt-1 leading-snug">
                   Tampilkan panel kondisi sensor &amp; rekomendasi AI di portal penghuni
                 </p>
               </button>
@@ -175,20 +172,20 @@ function EditUnitSensorModalContent({
                   setHasSensor(false);
                   setSelectedDeviceId("");
                 }}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                   !hasSensor
-                    ? "border-slate-900 bg-slate-900 text-white shadow-2xs"
+                    ? "border-slate-900 bg-slate-900 text-white"
                     : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-bold">Tanpa Sensor</span>
+                  <span className="text-ui font-medium">Tanpa sensor</span>
                   {!hasSensor && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                   )}
                 </div>
                 <p
-                  className={`text-[10px] mt-1 leading-snug ${
+                  className={`text-xs mt-1 leading-snug ${
                     !hasSensor ? "text-slate-300" : "text-slate-500"
                   }`}
                 >
@@ -200,16 +197,16 @@ function EditUnitSensorModalContent({
 
           {/* Pilihan Kit IoT Standby saat Memakai Sensor */}
           {hasSensor && (
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
               <label
                 htmlFor="edit-unit-sensor-device"
-                className="block text-xs font-semibold text-slate-800"
+                className="block text-ui font-medium text-slate-800"
               >
-                Perangkat Kit IoT (Opsional)
+                Kit sensor (opsional)
               </label>
 
               {activeDevice ? (
-                <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 font-medium">
+                <div className="text-ui text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 font-medium">
                   Terpasang saat ini: <strong>{activeDevice.deviceCode}</strong>
                 </div>
               ) : standbyDevices.length > 0 ? (
@@ -217,7 +214,7 @@ function EditUnitSensorModalContent({
                   id="edit-unit-sensor-device"
                   value={selectedDeviceId}
                   onChange={(e) => setSelectedDeviceId(e.target.value)}
-                  className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                  className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                 >
                   <option value="">
                     — Belum pilih alat (pasang perangkat nanti) —
@@ -229,9 +226,9 @@ function EditUnitSensorModalContent({
                   ))}
                 </select>
               ) : (
-                <p className="text-[11px] text-slate-500 leading-snug">
+                <p className="text-xs text-slate-500 leading-snug">
                   Tidak ada kit IoT standby saat ini. Unit tetap ditandai{" "}
-                  <strong>Memakai Sensor</strong> dan perangkat bisa dipasangkan nanti di menu Monitoring IoT.
+                  <strong>Memakai sensor</strong> dan perangkat bisa dipasangkan nanti di menu Monitoring IoT.
                 </p>
               )}
             </div>
@@ -239,7 +236,7 @@ function EditUnitSensorModalContent({
 
           {/* Peringatan saat mematikan sensor yang sedang terpasang alat */}
           {!hasSensor && activeDevice && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-snug">
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-snug">
               Perangkat <strong>{activeDevice.deviceCode}</strong> yang sedang terpasang pada Blok {unit.blockCode} akan otomatis dilepas dan kembali berstatus <strong>Standby</strong>.
             </div>
           )}
@@ -249,22 +246,22 @@ function EditUnitSensorModalContent({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-ui font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-ui font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Menyimpan...</span>
                 </>
               ) : (
-                <span>Simpan Pengaturan</span>
+                <span>Simpan</span>
               )}
             </button>
           </div>

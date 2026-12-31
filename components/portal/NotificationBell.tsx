@@ -150,26 +150,26 @@ export default function NotificationBell({
         onClick={handleToggle}
         aria-label="Lihat notifikasi terbaru"
         aria-expanded={open}
-        className="relative min-w-11 min-h-11 p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer flex items-center justify-center"
+        className="relative min-w-11 min-h-11 p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer flex items-center justify-center"
       >
         <Bell className="w-5 h-5" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-medium flex items-center justify-center">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-lg z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Header Panel */}
-          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                Notifikasi Terbaru
+              <h3 className="text-base font-medium text-slate-900">
+                Notifikasi
               </h3>
               {unreadCount > 0 && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                <span className="text-sm text-slate-500">
                   {unreadCount} baru
                 </span>
               )}
@@ -193,7 +193,7 @@ export default function NotificationBell({
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={markingAll}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-950 bg-white border border-slate-200 rounded-lg cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Tandai dibaca</span>
@@ -215,7 +215,7 @@ export default function NotificationBell({
             {notifications.length === 0 ? (
               <div className="p-6 text-center">
                 <Bell className="w-8 h-8 text-slate-300 mx-auto mb-2" aria-hidden="true" />
-                <p className="text-base font-semibold text-slate-800">
+                <p className="text-base font-medium text-slate-800">
                   Belum ada notifikasi
                 </p>
                 <p className="text-sm text-slate-500 mt-1 leading-relaxed">
@@ -228,16 +228,16 @@ export default function NotificationBell({
                 const iconStyle =
                   item.type === "SENSOR_ANOMALY"
                     ? {
-                        bg: "bg-amber-100 text-amber-700",
+                        tone: "text-amber-700",
                         Icon: AlertTriangle,
                       }
                     : item.type === "REPORT_UPDATE"
                     ? {
-                        bg: "bg-emerald-100 text-emerald-700",
+                        tone: "text-slate-600",
                         Icon: Wrench,
                       }
                     : {
-                        bg: "bg-indigo-100 text-indigo-700",
+                        tone: "text-slate-600",
                         Icon: Sparkles,
                       };
                 const Icon = iconStyle.Icon;
@@ -248,21 +248,20 @@ export default function NotificationBell({
                     type="button"
                     onClick={() => handleItemClick(item)}
                     className={`w-full text-left px-4 py-3.5 flex items-start gap-3 hover:bg-slate-50 transition-colors cursor-pointer ${
-                      !item.isRead ? "bg-blue-50/40" : "bg-white"
+                      !item.isRead ? "bg-slate-50" : "bg-white"
                     }`}
                   >
-                    <div
-                      className={`p-2 rounded-lg shrink-0 mt-0.5 ${iconStyle.bg}`}
-                    >
-                      <Icon className="w-4 h-4" aria-hidden="true" />
-                    </div>
+                    <Icon
+                      className={`w-5 h-5 mt-0.5 shrink-0 ${iconStyle.tone}`}
+                      aria-hidden="true"
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-slate-900 truncate">
+                        <p className="text-base font-medium text-slate-900">
                           {item.title}
                         </p>
                         {!item.isRead && (
-                          <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" />
+                          <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
                         )}
                       </div>
                       <p className="text-sm text-slate-700 mt-1 leading-relaxed">

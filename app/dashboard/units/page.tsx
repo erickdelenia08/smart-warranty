@@ -38,11 +38,11 @@ export default async function DashboardUnitsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Unit Perumahan &amp; Stiker QR
+        <h1 className="text-2xl font-medium text-slate-900">
+          Unit dan stiker QR
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Daftar seluruh unit properti, status masa retensi garansi, dan generator stiker QR fisik
+        <p className="text-ui text-slate-500 mt-1">
+          Semua rumah, sisa garansinya, dan stiker QR untuk penghuni
         </p>
       </div>
 

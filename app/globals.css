@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Mode gelap untuk portal penghuni dan dashboard (lihat components/theme/AppTheme.tsx) */
+@custom-variant dark {
+  &:where([data-app-theme="dark"], [data-app-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-app-theme="auto"], [data-app-theme="auto"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -10,15 +22,172 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-app-page: #141414;
+}
+
+/* Teks kecil dibuat lebih besar supaya nyaman dibaca pengguna 30 tahun ke atas */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.375rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+}
+
+/* Abu-abu netral agar hijau pada aksen dan warna status yang menonjol */
+@theme {
+  --color-slate-50: #f8f8f7;
+  --color-slate-100: #f1f1f0;
+  --color-slate-200: #e4e4e2;
+  --color-slate-300: #d0d0cd;
+  --color-slate-400: #6f6f6b;
+  --color-slate-500: #62625e;
+  --color-slate-600: #50504d;
+  --color-slate-700: #3a3a38;
+  --color-slate-800: #272725;
+  --color-slate-900: #181817;
+  --color-slate-950: #0e0e0d;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+strong {
+  font-weight: 600;
+}
+
+/* Satu ketebalan garis untuk semua ikon */
+.lucide {
+  stroke-width: 1.5;
+}
+
+/*
+ * Palet gelap: skala warna Tailwind dibalik (50 = gelap, 950 = terang),
+ * jadi komponen cukup memakai kelas biasa seperti bg-white dan text-slate-900.
+ * Catatan: di dalam .app-theme yang gelap, "white" berarti warna permukaan kartu.
+ */
+.app-theme {
+  @variant dark {
+    color-scheme: dark;
+
+    --color-white: #1b1b1a;
+
+    --color-slate-50: #222221;
+    --color-slate-100: #2a2a28;
+    --color-slate-200: #333331;
+    --color-slate-300: #4a4a47;
+    --color-slate-400: #969590;
+    --color-slate-500: #a3a29d;
+    --color-slate-600: #b3b2ad;
+    --color-slate-700: #cbcac5;
+    --color-slate-800: #dfdeda;
+    --color-slate-900: #efeeea;
+    --color-slate-950: #f8f7f4;
+
+    --color-emerald-50: #0f2f2a;
+    --color-emerald-100: #133c34;
+    --color-emerald-200: #1d5446;
+    --color-emerald-300: #2a7a64;
+    --color-emerald-400: #059669;
+    --color-emerald-600: #34d399;
+    --color-emerald-700: #5fdcae;
+    --color-emerald-800: #86e7c4;
+    --color-emerald-900: #a7f3d0;
+    --color-emerald-950: #d1fae5;
+
+    --color-red-50: #38191f;
+    --color-red-100: #471d24;
+    --color-red-200: #6b2630;
+    --color-red-500: #f87171;
+    --color-red-600: #fb8a8a;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-red-900: #fee2e2;
+    --color-red-950: #fef2f2;
+
+    --color-amber-50: #33260f;
+    --color-amber-100: #403011;
+    --color-amber-200: #5e4413;
+    --color-amber-300: #92400e;
+    --color-amber-600: #fbbf24;
+    --color-amber-700: #fcc94a;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-amber-950: #fef3c7;
+
+    --color-blue-50: #16294d;
+    --color-blue-100: #1b3563;
+    --color-blue-200: #264580;
+    --color-blue-300: #1d4ed8;
+    --color-blue-400: #3f5f94;
+    --color-blue-500: #60a5fa;
+    --color-blue-600: #7db4fb;
+    --color-blue-700: #93c5fd;
+    --color-blue-800: #bfdbfe;
+    --color-blue-950: #dbeafe;
+
+    --color-purple-50: #2b1f48;
+    --color-purple-200: #4c3579;
+    --color-purple-700: #c9a9f8;
+    --color-purple-800: #dcc7fb;
+
+    --color-rose-50: #3a1824;
+    --color-rose-100: #4a1d2d;
+    --color-rose-200: #6e2740;
+    --color-rose-300: #be123c;
+    --color-rose-600: #fb7f95;
+    --color-rose-700: #fda4af;
+
+    --color-indigo-50: #232a55;
+    --color-indigo-100: #2b3366;
+    --color-indigo-600: #a5b4fc;
+    --color-indigo-700: #c7d2fe;
+  }
+}
+
+/*
+ * Stiker QR selalu putih, juga di mode gelap, supaya bisa dipindai dan dicetak.
+ * Nilainya mengembalikan palet terang untuk warna yang dipakai stiker.
+ */
+#printable-sticker {
+  color-scheme: light;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --color-white: #ffffff;
+  --color-slate-50: #f8f8f7;
+  --color-slate-100: #f1f1f0;
+  --color-slate-200: #e4e4e2;
+  --color-slate-400: #6f6f6b;
+  --color-slate-500: #62625e;
+  --color-slate-600: #50504d;
+  --color-slate-900: #181817;
+  --color-emerald-600: #059669;
+}
+
+/* Latar di luar pembungkus (area overscroll) ikut gelap */
+html:has([data-app-theme="dark"]) {
+  --background: var(--color-app-page);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html:has([data-app-theme="auto"]) {
+    --background: var(--color-app-page);
+    color-scheme: dark;
+  }
 }
 
 @media print {
+  body {
+    background: #ffffff;
+  }
   body * {
     visibility: hidden;
   }

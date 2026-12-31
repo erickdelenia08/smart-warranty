@@ -1,17 +1,18 @@
 import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
-import { DAMAGE_CATEGORIES, getDamageCategoryLabel } from "@/lib/constants";
-import { DamageCategory, ReportStatus } from "@/generated/prisma/enums";
-import CategoryDistributionChart from "@/components/dashboard/CategoryDistributionChart";
-import AiDeveloperPanel from "@/components/dashboard/AiDeveloperPanel";
 import {
-  ClipboardList,
-  AlertCircle,
-  Clock,
-  Cpu,
-  ArrowRight,
-} from "lucide-react";
+  DAMAGE_CATEGORIES,
+  getDamageCategoryLabel,
+  getWarrantyStatus,
+} from "@/lib/constants";
+import { DamageCategory, ReportStatus } from "@/generated/prisma/enums";
+import HouseDamageSection from "@/components/dashboard/HouseDamageSection";
+import StatusLabel from "@/components/dashboard/StatusLabel";
+import BlockPlate from "@/components/ui/BlockPlate";
+import { parseSubIssues } from "@/lib/sub-issues";
+import AiDeveloperPanel from "@/components/dashboard/AiDeveloperPanel";
+import { ArrowRight } from "lucide-react";
 
 // export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function DashboardOverviewPage() {
     activeIotCount,
     latestAiRec,
     firstUnit,
+    units,
   ] = await Promise.all([
     prisma.damageReport.count(),
     prisma.damageReport.count({ where: { status: ReportStatus.PENDING } }),
@@ -34,12 +36,15 @@ export default async function DashboardOverviewPage() {
       include: { unit: true },
     }),
     prisma.unit.findFirst({ orderBy: { blockCode: "asc" } }),
+    prisma.unit.findMany({
+      select: { bastDate: true, warrantyDays: true },
+    }),
   ]);
 
-  // Skor kesehatan (100 - riskScore)
-  const healthScore = Math.max(0, 100 - (latestAiRec?.riskScore ?? 15));
+  // null jika belum pernah ada analisis
+  const riskScore = latestAiRec?.riskScore ?? null;
 
-  // 2. Distribusi Kategori Kerusakan untuk Bar Chart
+  // 2. Distribusi Kategori Kerusakan untuk gambar potongan rumah
   const categoryCountsRaw = await prisma.damageReport.groupBy({
     by: ["category"],
     _count: { category: true },
@@ -74,7 +79,6 @@ export default async function DashboardOverviewPage() {
   const aiUnitId = latestAiRec?.unitId || firstUnit?.id || "";
   const aiBlockCode = latestAiRec?.unit?.blockCode || firstUnit?.blockCode || "A-01";
   const aiAdvice = latestAiRec?.developerAdvice || "";
-  const aiRiskScore = latestAiRec?.riskScore ?? 15;
   const aiUpdatedAt = latestAiRec?.createdAt
     ? new Date(latestAiRec.createdAt).toLocaleDateString("id-ID", {
       day: "numeric",
@@ -82,210 +86,165 @@ export default async function DashboardOverviewPage() {
       hour: "2-digit",
       minute: "2-digit",
     })
-    : "Baru saja";
+    : null;
+
+  const activeWarrantyCount = units.filter(
+    (unit) => getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive
+  ).length;
+
+  // Satu kotak: satu angka dan satu baris keterangan
+  const stats = [
+    {
+      label: "Diproses",
+      value: inProgressReports,
+      total: `dari ${totalReports} laporan`,
+      surface: "bg-blue-50",
+      ink: "text-blue-800",
+    },
+    {
+      label: "Garansi aktif",
+      value: activeWarrantyCount,
+      total: `dari ${units.length} rumah`,
+      surface: "bg-emerald-50",
+      ink: "text-emerald-800",
+    },
+    {
+      label: "Sensor aktif",
+      value: activeIotCount,
+      total: `dari ${units.length} rumah`,
+      surface: "bg-slate-100",
+      ink: "text-slate-800",
+    },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header Halaman */}
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Executive Overview
+        <h1 className="text-3xl font-medium text-slate-900">
+          Ringkasan
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Ringkasan kesehatan unit perumahan, pemantauan garansi, dan keluhan penghuni
+        <p className="text-base text-slate-600 mt-2">
+          Laporan kerusakan, garansi, dan kondisi rumah di semua blok
         </p>
       </div>
 
-      {/* 1. Baris Atas: 4 Kartu KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Total Laporan */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold text-slate-600">Total Tiket Laporan</span>
-            <div className="p-1.5 bg-slate-100 rounded-lg text-slate-700">
-              <ClipboardList className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-slate-900">{totalReports}</div>
-            <p className="text-[11px] text-slate-400 mt-1">Keseluruhan komplain unit</p>
-          </div>
-        </div>
+      {/* 1. Empat angka utama; kotak pertama membuka daftar laporan */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <Link
+          href="/dashboard/reports"
+          className={`group rounded-xl p-5 sm:p-6 transition-colors ${
+            pendingReports > 0
+              ? "bg-amber-100 hover:bg-amber-200 text-amber-900"
+              : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+          }`}
+        >
+          <h2 className="text-base font-medium">Perlu ditangani</h2>
+          <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+            {pendingReports}
+          </p>
+          <p className="mt-4 flex items-center gap-2 text-base">
+            <span className="underline underline-offset-4">Lihat laporan</span>
+            <ArrowRight className="hidden sm:block w-4 h-4" />
+          </p>
+        </Link>
 
-        {/* KPI 2: Perlu Ditangani (PENDING) */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold text-slate-600">Perlu Ditangani</span>
-            <div className="p-1.5 bg-red-50 rounded-lg text-red-600">
-              <AlertCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-red-600">{pendingReports}</div>
-            <p className="text-[11px] text-slate-400 mt-1">Menunggu disposisi teknisi</p>
-          </div>
-        </div>
-
-        {/* KPI 3: Sedang Diproses (IN_PROGRESS) */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold text-slate-600">Sedang Diproses</span>
-            <div className="p-1.5 bg-amber-50 rounded-lg text-amber-600">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-amber-600">{inProgressReports}</div>
-            <p className="text-[11px] text-slate-400 mt-1">Dalam pengerjaan lapangan</p>
-          </div>
-        </div>
-
-        {/* KPI 4: IoT Aktif + Skor Kesehatan AI */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold text-slate-600">IoT &amp; Kesehatan Rumah</span>
-            <div className="p-1.5 bg-emerald-50 rounded-lg text-emerald-600">
-              <Cpu className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-slate-900">{activeIotCount}</span>
-              <span className="text-xs text-slate-500 font-medium">Unit IoT Aktif</span>
-            </div>
-            <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-              Skor Kesehatan: {healthScore}/100
+        {stats.map((stat) => (
+          <section
+            key={stat.label}
+            className={`rounded-xl p-5 sm:p-6 ${stat.surface} ${stat.ink}`}
+          >
+            <h2 className="text-base font-medium">{stat.label}</h2>
+            <p className="mt-4 text-5xl font-medium leading-none tabular-nums">
+              {stat.value}
             </p>
-          </div>
-        </div>
+            <p className="mt-4 text-base">{stat.total}</p>
+          </section>
+        ))}
       </div>
 
-      {/* 2. Baris Tengah (2 Kolom): Distribusi Kategori & Panel AI */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Kolom Kiri (7 Kolom): Bar Chart Distribusi Kategori */}
-        <div className="lg:col-span-7 bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col">
-          <div className="mb-4">
-            <h2 className="text-xs font-bold text-slate-900">
-              Distribusi Kerusakan per Kategori
-            </h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Frekuensi masalah teknis bangunan berdasarkan 6 area spesifik
-            </p>
-          </div>
-          <div className="flex-1 flex items-center justify-center">
-            <CategoryDistributionChart data={categoryChartData} />
-          </div>
-        </div>
+      {/* 2. Potongan rumah dan saran perawatan */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <section className="xl:col-span-8 bg-white p-5 sm:p-6 rounded-xl border border-slate-200">
+          <h2 className="text-lg font-medium text-slate-900">
+            Bagian rumah yang paling sering rusak
+          </h2>
+          <p className="text-ui text-slate-500 mt-1 mb-6">
+            Jumlah laporan per bagian, dari semua blok
+          </p>
+          <HouseDamageSection data={categoryChartData} />
+        </section>
 
-        {/* Kolom Kanan (5 Kolom): Panel AI Insights Developer */}
-        <div className="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col">
+        <section className="xl:col-span-4 bg-white p-5 sm:p-6 rounded-xl border border-slate-200">
           <AiDeveloperPanel
             initialAdvice={aiAdvice}
-            initialRiskScore={aiRiskScore}
+            initialRiskScore={riskScore}
             initialUpdatedAt={aiUpdatedAt}
             unitBlockCode={aiBlockCode}
             unitId={aiUnitId}
           />
-        </div>
+        </section>
       </div>
 
       {/* 3. Baris Bawah: Ringkasan 5 Laporan Terbaru */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-bold text-slate-900">
-              Tiket Laporan Kerusakan Terbaru
-            </h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              5 laporan terakhir yang masuk dari scan portal QR penghuni
-            </p>
-          </div>
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="p-5 sm:px-6 border-b border-slate-200 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-medium text-slate-900">
+            Laporan terbaru
+          </h2>
           <Link
             href="/dashboard/reports"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 transition-colors"
+            className="inline-flex items-center gap-2 py-2 text-ui font-medium text-slate-700 hover:text-slate-950 transition-colors"
           >
-            <span>Buka Manajemen Laporan</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>Lihat semua</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Unit</th>
-                <th className="py-3 px-4">Kategori</th>
-                <th className="py-3 px-4">Gejala Kerusakan</th>
-                <th className="py-3 px-4">Layanan</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Tanggal</th>
+              <tr className="border-b border-slate-100 text-ui text-slate-500">
+                <th className="py-3 pl-5 sm:pl-6 pr-4 font-normal">Rumah</th>
+                <th className="py-3 px-4 font-normal">Kerusakan</th>
+                <th className="py-3 px-4 font-normal">Status</th>
+                <th className="hidden sm:table-cell py-3 pl-4 pr-6 font-normal text-right">
+                  Tanggal
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+            <tbody className="divide-y divide-slate-100 text-ui text-slate-700">
               {latestReports.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    Belum ada laporan kerusakan yang tercatat.
+                  <td colSpan={4} className="py-8 text-center text-slate-400">
+                    Belum ada laporan kerusakan
                   </td>
                 </tr>
               ) : (
-                latestReports.map((report) => {
-                  const statusBadge = {
-                    PENDING: "bg-red-50 text-red-700 border-red-200",
-                    IN_PROGRESS: "bg-amber-50 text-amber-700 border-amber-200",
-                    RESOLVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                  }[report.status];
-
-                  const statusLabel = {
-                    PENDING: "Menunggu",
-                    IN_PROGRESS: "Diproses",
-                    RESOLVED: "Selesai",
-                  }[report.status];
-
-                  const isWarranty = report.serviceType === "WARRANTY";
-
-                  return (
-                    <tr
-                      key={report.id}
-                      className="hover:bg-slate-50 transition-colors"
-                    >
-                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                        Blok {report.unit.blockCode}
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                latestReports.map((report) => (
+                  <tr key={report.id}>
+                    <td className="py-4 pl-5 sm:pl-6 pr-4 whitespace-nowrap">
+                      <BlockPlate code={report.unit.blockCode} />
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="block text-base text-slate-900">
                         {getDamageCategoryLabel(report.category, report.customCategory)}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 max-w-xs truncate">
-                        {report.subIssues}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${isWarranty
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
-                            : "bg-purple-50 text-purple-700 border-purple-200"
-                            }`}
-                        >
-                          {isWarranty ? "Garansi" : "Home Care"}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusBadge}`}
-                        >
-                          {statusLabel}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-slate-400 whitespace-nowrap text-[11px]">
-                        {new Date(report.createdAt).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </td>
-                    </tr>
-                  );
-                })
+                      </span>
+                      <span className="block text-slate-500">
+                        {parseSubIssues(report.subIssues).join(", ")}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 whitespace-nowrap">
+                      <StatusLabel status={report.status} />
+                    </td>
+                    <td className="hidden sm:table-cell py-4 pl-4 pr-6 text-right text-slate-500 whitespace-nowrap">
+                      {new Date(report.createdAt).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

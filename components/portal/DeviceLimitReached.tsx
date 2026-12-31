@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ShieldAlert, Users, Home, Lock } from "lucide-react";
+import { ShieldAlert, Home, Lock } from "lucide-react";
 import type { BoundUnitInfo } from "@/lib/unit-access";
 
 interface DeviceLimitReachedProps {
@@ -20,16 +20,17 @@ export default function DeviceLimitReached({
 }: DeviceLimitReachedProps) {
   if (boundToOtherUnit) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-7 h-7" aria-hidden="true" />
-          </div>
+      <div className="min-h-screen bg-slate-50 dark:bg-app-page flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center">
+          <Lock
+            className="w-8 h-8 mx-auto mb-4 text-red-600"
+            aria-hidden="true"
+          />
 
-          <h1 className="text-xl font-bold text-slate-900">
-            Akses Dibatasi ke Rumah Anda
+          <h1 className="text-xl font-medium text-slate-900">
+            HP ini terdaftar untuk rumah lain
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-2.5 leading-relaxed">
+          <p className="text-base text-slate-600 mt-2.5 leading-relaxed">
             Perangkat ini terdaftar untuk{" "}
             <strong>
               Blok {boundToOtherUnit.blockCode} ({boundToOtherUnit.cluster})
@@ -41,11 +42,11 @@ export default function DeviceLimitReached({
           <div className="mt-6">
             <Link
               href={`/u/${boundToOtherUnit.qrToken}`}
-              className="w-full min-h-12 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-base font-semibold transition-colors shadow-xs"
+              className="w-full min-h-12 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-base font-medium transition-colors"
             >
               <Home className="w-5 h-5" aria-hidden="true" />
               <span>
-                Kembali ke Rumah Saya (Blok {boundToOtherUnit.blockCode})
+                Buka Blok {boundToOtherUnit.blockCode}
               </span>
             </Link>
           </div>
@@ -55,35 +56,30 @@ export default function DeviceLimitReached({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto mb-4">
-          <ShieldAlert className="w-7 h-7" aria-hidden="true" />
-        </div>
+    <div className="min-h-screen bg-slate-50 dark:bg-app-page flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center">
+        <ShieldAlert
+            className="w-8 h-8 mx-auto mb-4 text-amber-600"
+            aria-hidden="true"
+          />
 
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold mb-3">
-          <Users className="w-4 h-4" aria-hidden="true" />
-          <span>
-            {activeCount} / {maxDevices} Perangkat Terdaftar
-          </span>
-        </div>
-
-        <h1 className="text-xl font-bold text-slate-900">
-          Batas Akses Rumah Penuh
+        <h1 className="text-xl font-medium text-slate-900">
+          Jatah perangkat sudah penuh
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 mt-2.5 leading-relaxed">
+        <p className="text-base text-slate-600 mt-2.5 leading-relaxed">
           Demi privasi penghuni, halaman rumah{" "}
           <strong>
             Blok {blockCode} ({cluster})
           </strong>{" "}
-          dibatasi maksimal untuk <strong>{maxDevices} perangkat</strong>.
+          hanya bisa dibuka di {maxDevices} perangkat, dan sekarang sudah terpakai{" "}
+          {activeCount}.
         </p>
 
-        <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left text-sm text-slate-700 space-y-2 leading-relaxed">
-          <p className="font-bold text-slate-900">Cara membuka akses baru:</p>
+        <div className="mt-6 pt-5 border-t border-slate-200 text-left text-base text-slate-700 space-y-2 leading-relaxed">
+          <p className="font-medium text-slate-900">Cara membuka akses baru</p>
           <p>
             1. Minta salah satu anggota keluarga membuka halaman rumah ini lalu
-            tekan <strong>&ldquo;Lepas Perangkat&rdquo;</strong>.
+            tekan <strong>&ldquo;Lepas perangkat&rdquo;</strong>.
           </p>
           <p>
             2. Atau hubungi pengelola perumahan untuk mereset daftar perangkat
