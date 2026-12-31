@@ -18,8 +18,9 @@ import ResidentPreferencesCard, {
   CurrentDeviceInfo,
 } from "./ResidentPreferencesCard";
 import DeviceLimitReached from "./DeviceLimitReached";
+import BlockPlate from "@/components/ui/BlockPlate";
+import { ThemeCard } from "@/components/theme/AppTheme";
 import {
-  ShieldCheck,
   ShieldAlert,
   FileSpreadsheet,
   Activity,
@@ -27,7 +28,6 @@ import {
   CheckCircle2,
   X,
   Settings2,
-  Users,
   Download,
   RefreshCw,
 } from "lucide-react";
@@ -362,7 +362,7 @@ export default function ResidentPortalClient({
 
   const handleReportSuccess = async () => {
     setSuccessToast(
-      "Laporan kerusakan berhasil dikirim! Tim teknisi akan segera meninjau tiket Anda."
+      "Laporan sudah masuk. Teknisi akan meninjaunya."
     );
     await refreshUnitData();
     setMobileTab("history");
@@ -389,9 +389,15 @@ export default function ResidentPortalClient({
     setDeviceLeft(true);
   };
 
+  // Menu ada di bawah layar, jadi mulai dari atas setiap kali berpindah tab
+  const selectMobileTab = (tab: MobileTab) => {
+    setMobileTab(tab);
+    window.scrollTo({ top: 0 });
+  };
+
   const handleSelectNotification = (item: PortalNotificationItem) => {
     if (item.type === "REPORT_UPDATE") {
-      setMobileTab("history");
+      selectMobileTab("history");
       setDesktopRightTab("history");
     } else {
       setMobileTab(data.hasActiveDevice ? "iot" : "settings");
@@ -404,20 +410,20 @@ export default function ResidentPortalClient({
 
   if (deviceLeft) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
+      <div className="min-h-screen bg-slate-50 dark:bg-app-page flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center">
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h1 className="text-lg font-bold text-slate-900">
-            Perangkat Telah Dilepas
+          <h1 className="text-lg font-medium text-slate-900">
+            Perangkat sudah dilepas
           </h1>
-          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+          <p className="text-base text-slate-600 mt-2 leading-relaxed">
             Akses perangkat ini dari{" "}
             <strong>
               Blok {data.unit.blockCode} ({data.unit.cluster})
             </strong>{" "}
-            sudah dihapus dan 1 slot perangkat telah dikosongkan. Silakan pindai (scan) ulang stiker QR di rumah Anda jika ingin mengakses kembali.
+            sudah dihapus dan 1 slot perangkat telah dikosongkan. Silakan pindai ulang stiker QR di rumah Anda jika ingin mengakses kembali.
           </p>
         </div>
       </div>
@@ -447,61 +453,53 @@ export default function ResidentPortalClient({
     unreadNotificationCount,
   } = data;
 
+  const openReportCount = reports.filter((r) => r.status !== "RESOLVED").length;
+
+  const mobileTabs = [
+    ...(hasActiveDevice
+      ? [{ key: "iot" as const, label: "Kondisi", Icon: Activity }]
+      : []),
+    { key: "report" as const, label: "Lapor", Icon: FileSpreadsheet },
+    { key: "history" as const, label: "Riwayat", Icon: History },
+    { key: "settings" as const, label: "Pengaturan", Icon: Settings2 },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-100/80 flex flex-col text-slate-800 antialiased">
+    <div className="font-sans min-h-screen bg-slate-100/80 dark:bg-app-page flex flex-col text-slate-800 antialiased pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* 1. Header Responsif (Full-width Landscape di Desktop, Tablet Sedang, Kompak di Mobile) */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-lg md:max-w-2xl lg:max-w-6xl mx-auto px-4 sm:px-6 py-4">
-          <div className="flex items-start lg:items-center justify-between gap-3">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-lg md:max-w-2xl lg:max-w-6xl mx-auto px-4 sm:px-6 py-3 lg:py-4">
+          <div className="flex items-center justify-between gap-3">
             {/* Identitas Unit */}
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                  Blok {unit.blockCode}
-                </h1>
-                {hasActiveDevice && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Sensor Aktif</span>
-                  </span>
-                )}
-                {warranty.isActive ? (
-                  <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                    <span>
-                      Garansi Aktif &bull; Sisa {warranty.remainingDays} Hari
-                    </span>
-                  </span>
-                ) : (
-                  <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-300">
-                    <ShieldAlert className="w-4 h-4 text-amber-600" aria-hidden="true" />
-                    <span>Masa Garansi Berakhir &bull; Perawatan Mandiri</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-slate-600 mt-1.5 font-medium truncate">
-                {unit.cluster} &bull; {unit.houseType}
-                {unit.ownerName && <span> &bull; {unit.ownerName}</span>}
+              <h1 className="flex items-center gap-2 text-xl font-medium text-slate-900">
+                Blok <BlockPlate code={unit.blockCode} size="lg" />
+              </h1>
+              <p
+                className={`mt-1 text-base ${
+                  warranty.isActive ? "text-emerald-700" : "text-slate-600"
+                }`}
+              >
+                {warranty.isActive
+                  ? `Garansi sisa ${warranty.remainingDays} hari`
+                  : "Garansi sudah berakhir"}
+                <span className="hidden lg:inline text-slate-600">
+                  , {unit.cluster}, {unit.houseType}
+                  {unit.ownerName && `, ${unit.ownerName}`}
+                </span>
               </p>
             </div>
 
-            {/* Kanan Header: Indikator Slot, Install PWA (Desktop), Refresh, & Lonceng Notifikasi */}
+            {/* Kanan Header: Install PWA (Desktop), Refresh, & Lonceng Notifikasi */}
             <div className="flex items-center gap-2 shrink-0">
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-                <Users className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                <span>
-                  {activeCount}/{maxDevices} Perangkat
-                </span>
-              </span>
-
               {!isStandalone && deferredPrompt && (
                 <button
                   type="button"
                   onClick={handleInstallPwa}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>Simpan ke Layar Utama</span>
+                  <span>Simpan ke layar utama</span>
                 </button>
               )}
 
@@ -511,7 +509,7 @@ export default function ResidentPortalClient({
                 disabled={isRefreshing}
                 aria-label="Muat ulang data rumah"
                 title="Muat ulang data terbaru"
-                className="min-w-11 min-h-11 p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center"
+                className="min-w-11 min-h-11 p-2.5 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center"
               >
                 <RefreshCw
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -534,85 +532,6 @@ export default function ResidentPortalClient({
               />
             </div>
           </div>
-
-          {/* Badge Garansi khusus Mobile */}
-          <div className="pt-2.5 lg:hidden">
-            {warranty.isActive ? (
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                <span>
-                  Garansi Aktif &bull; Sisa {warranty.remainingDays} Hari
-                </span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-300">
-                <ShieldAlert className="w-4 h-4 text-amber-600" aria-hidden="true" />
-                <span>Masa Garansi Berakhir &bull; Perawatan Mandiri</span>
-              </div>
-            )}
-          </div>
-
-          {/* Navigasi Tab Khusus Mobile & Tablet (< lg) */}
-          <nav
-            aria-label="Menu utama penghuni"
-            className={`grid ${
-              hasActiveDevice ? "grid-cols-4" : "grid-cols-3"
-            } gap-1.5 mt-3.5 pt-3 border-t border-slate-100 lg:hidden`}
-          >
-            {hasActiveDevice && (
-              <button
-                type="button"
-                onClick={() => setMobileTab("iot")}
-                className={`min-h-12 py-2 px-1.5 text-center text-xs sm:text-sm font-semibold rounded-xl transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                  mobileTab === "iot"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-700 hover:bg-slate-100"
-                }`}
-              >
-                <Activity className="w-4 h-4" aria-hidden="true" />
-                <span>Kondisi</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setMobileTab("report")}
-              className={`min-h-12 py-2 px-1.5 text-center text-xs sm:text-sm font-semibold rounded-xl transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                mobileTab === "report"
-                  ? "bg-slate-900 text-white shadow-2xs"
-                  : "text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
-              <span>Lapor</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileTab("history")}
-              className={`min-h-12 py-2 px-1.5 text-center text-xs sm:text-sm font-semibold rounded-xl transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                mobileTab === "history"
-                  ? "bg-slate-900 text-white shadow-2xs"
-                  : "text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <History className="w-4 h-4" aria-hidden="true" />
-              <span>Riwayat ({reports.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileTab("settings")}
-              className={`min-h-12 py-2 px-1.5 text-center text-xs sm:text-sm font-semibold rounded-xl transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                mobileTab === "settings"
-                  ? "bg-slate-900 text-white shadow-2xs"
-                  : "text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <Settings2 className="w-4 h-4" aria-hidden="true" />
-              <span>Notifikasi</span>
-            </button>
-          </nav>
         </div>
       </header>
 
@@ -622,11 +541,11 @@ export default function ResidentPortalClient({
           role="alert"
           className="max-w-lg md:max-w-2xl lg:max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4"
         >
-          <div className="p-4 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 text-red-900 text-sm shadow-sm leading-relaxed">
+          <div className="p-4 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 text-red-900 text-sm leading-relaxed">
             <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1">
-              <p className="font-bold text-red-950">
-                Akses Halaman Rumah Sudah Diperbarui
+              <p className="font-medium text-red-950">
+                Akses rumah sudah diperbarui
               </p>
               <p className="text-sm text-red-800 mt-1">
                 Tautan lama sudah tidak berlaku karena pengembang memperbarui
@@ -644,10 +563,10 @@ export default function ResidentPortalClient({
           aria-live="polite"
           className="max-w-lg md:max-w-2xl lg:max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4"
         >
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3 text-emerald-950 text-sm shadow-sm animate-in fade-in slide-in-from-top duration-200 leading-relaxed">
+          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3 text-emerald-950 text-sm animate-in fade-in slide-in-from-top duration-200 leading-relaxed">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1">
-              <p className="font-bold text-emerald-950">Laporan Terkirim!</p>
+              <p className="font-medium text-emerald-950">Laporan terkirim</p>
               <p className="text-sm text-emerald-900 mt-0.5">{successToast}</p>
             </div>
             <button
@@ -686,9 +605,22 @@ export default function ResidentPortalClient({
           {mobileTab === "history" && (
             <ReportHistoryList
               reports={reports}
-              onLaporBaruClick={() => setMobileTab("report")}
+              onLaporBaruClick={() => selectMobileTab("report")}
             />
           )}
+
+          {mobileTab === "settings" && (
+            <section className="bg-white rounded-2xl border border-slate-200 p-5">
+              <h2 className="text-lg font-medium text-slate-900">
+                {unit.ownerName || `Blok ${unit.blockCode}`}
+              </h2>
+              <p className="mt-1 text-base text-slate-600">
+                {unit.cluster}, {unit.houseType}
+              </p>
+            </section>
+          )}
+
+          {mobileTab === "settings" && <ThemeCard />}
 
           {mobileTab === "settings" && (
             <ResidentPreferencesCard
@@ -725,10 +657,10 @@ export default function ResidentPortalClient({
                   latestAiInsight={latestAiInsight}
                 />
               ) : (
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-xs">
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center">
                   <Activity className="w-9 h-9 text-slate-300 mx-auto mb-2.5" aria-hidden="true" />
-                  <h3 className="text-base font-bold text-slate-900">
-                    Rumah Tanpa Pemantau Sensor
+                  <h3 className="text-base font-medium text-slate-900">
+                    Rumah ini tanpa sensor
                   </h3>
                   <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                     Anda tetap dapat melaporkan kerusakan rumah dan memantau
@@ -758,45 +690,35 @@ export default function ResidentPortalClient({
               }
               onLeaveDevice={handleLeaveDevice}
             />
+
+            <ThemeCard />
           </div>
 
           {/* Kolom Kanan (7/12): Workspace Form Lapor & Riwayat Perbaikan */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs inline-flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDesktopRightTab("report")}
-                className={`min-h-11 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
-                  desktopRightTab === "report"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
-                <span>Lapor Kerusakan</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDesktopRightTab("history")}
-                className={`min-h-11 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
-                  desktopRightTab === "history"
-                    ? "bg-slate-900 text-white shadow-2xs"
-                    : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                <History className="w-4 h-4" aria-hidden="true" />
-                <span>Riwayat Perbaikan</span>
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-bold leading-none ${
-                    desktopRightTab === "history"
-                      ? "bg-slate-700 text-white"
-                      : "bg-slate-200 text-slate-800"
+            <div
+              role="group"
+              aria-label="Pilih isi halaman"
+              className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70"
+            >
+              {[
+                { key: "report" as const, label: "Lapor kerusakan" },
+                { key: "history" as const, label: `Riwayat (${reports.length})` },
+              ].map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={desktopRightTab === key}
+                  onClick={() => setDesktopRightTab(key)}
+                  className={`min-h-11 rounded-lg text-base transition-colors cursor-pointer ${
+                    desktopRightTab === key
+                      ? "bg-white text-slate-900 font-medium"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  {reports.length}
-                </span>
-              </button>
+                  {label}
+                </button>
+              ))}
             </div>
 
             {desktopRightTab === "report" ? (
@@ -816,11 +738,61 @@ export default function ResidentPortalClient({
       </main>
 
       {/* Footer Branding */}
-      <footer className="mt-auto py-4 border-t border-slate-200/80 text-center text-slate-500 bg-white">
-        <p className="text-xs">
-          Smart Warranty &bull; Portal Layanan Penghuni
-        </p>
+      <footer className="hidden lg:block mt-auto py-5 text-center text-xs text-slate-500">
+        Smart Warranty
       </footer>
+
+      {/* Navigasi bawah khusus Mobile & Tablet (< lg) */}
+      <nav
+        aria-label="Menu utama penghuni"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-20 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]"
+      >
+        <div
+          className={`max-w-lg md:max-w-2xl mx-auto grid ${
+            hasActiveDevice ? "grid-cols-4" : "grid-cols-3"
+          } px-2 pt-1.5 pb-2`}
+        >
+          {mobileTabs.map(({ key, label, Icon }) => {
+            const isCurrent = mobileTab === key;
+            const showBadge = key === "history" && openReportCount > 0;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => selectMobileTab(key)}
+                aria-current={isCurrent ? "page" : undefined}
+                className={`min-h-13 flex flex-col items-center justify-center gap-1 rounded-xl text-xs cursor-pointer transition-colors ${
+                  isCurrent
+                    ? "text-slate-900 font-medium"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <span
+                  className={`relative px-3 py-1 transition-colors ${
+                    isCurrent ? "text-emerald-700" : ""
+                  }`}
+                >
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                  {showBadge && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-amber-700 text-white text-xs font-medium leading-none flex items-center justify-center"
+                    >
+                      {openReportCount}
+                    </span>
+                  )}
+                </span>
+                <span>{label}</span>
+                {showBadge && (
+                  <span className="sr-only">
+                    , {openReportCount} laporan belum selesai
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

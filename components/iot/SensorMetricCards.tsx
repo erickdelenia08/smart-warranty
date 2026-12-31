@@ -27,9 +27,9 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-white p-5 rounded-xl border border-slate-200 text-center text-slate-400 text-xs shadow-2xs"
+            className="bg-white p-5 rounded-xl border border-slate-200 text-center text-slate-400 text-ui"
           >
-            Belum ada data sensor tercatat.
+            Belum ada data sensor
           </div>
         ))}
       </div>
@@ -38,12 +38,13 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
 
   const alertLevel = latestLog.alertLevel as AlertLevel;
 
-  // Border & styling dinamis sesuai alertLevel
-  const borderClass = {
-    NORMAL: "border-emerald-300 bg-white",
-    WARNING: "border-amber-400 bg-amber-50/25",
-    DANGER: "border-red-400 bg-red-50/25",
-  }[alertLevel] || "border-slate-200 bg-white";
+  // Kartu hanya berwarna saat ada yang perlu diperhatikan
+  const borderClass =
+    {
+      NORMAL: "border-slate-200 bg-white",
+      WARNING: "border-amber-600 bg-white",
+      DANGER: "border-red-600 bg-white",
+    }[alertLevel] || "border-slate-200 bg-white";
 
   const badgeConfig = {
     NORMAL: {
@@ -52,11 +53,11 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
     },
     WARNING: {
       label: "Waspada",
-      className: "bg-amber-50 text-amber-800 border-amber-200 animate-pulse",
+      className: "bg-amber-50 text-amber-800 border-amber-200",
     },
     DANGER: {
       label: "Bahaya",
-      className: "bg-red-50 text-red-800 border-red-200 animate-pulse font-bold",
+      className: "bg-red-50 text-red-800 border-red-200",
     },
   }[alertLevel] || {
     label: "Normal",
@@ -73,15 +74,15 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* Kartu 1: Kelembapan & Suhu */}
       <div
-        className={`p-5 rounded-xl border-2 transition-all shadow-2xs flex flex-col justify-between ${borderClass}`}
+        className={`p-5 rounded-xl border transition-colors flex flex-col justify-between ${borderClass}`}
       >
         <div className="flex items-center justify-between text-slate-500 mb-2">
-          <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <Droplets className="w-4 h-4 text-blue-600" />
-            <span>Kelembapan &amp; Suhu</span>
+          <span className="text-ui text-slate-600 flex items-center gap-2">
+            <Droplets className="w-4 h-4" />
+            <span>Kelembapan dan suhu</span>
           </span>
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeConfig.className}`}
+            className={`text-xs font-medium px-2 py-0.5 rounded-full border ${badgeConfig.className}`}
           >
             {badgeConfig.label}
           </span>
@@ -89,24 +90,24 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
 
         <div className="my-1">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 leading-none">
+            <span className="text-3xl font-medium text-slate-900 leading-none tabular-nums">
               {latestLog.humidity.toFixed(1)}
             </span>
-            <span className="text-sm font-semibold text-slate-500">% RH</span>
+            <span className="text-sm font-medium text-slate-500">% RH</span>
           </div>
 
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-            <Thermometer className="w-3.5 h-3.5 text-rose-500" />
+          <div className="mt-3 flex items-center gap-2 text-ui text-slate-600 font-medium">
+            <Thermometer className="w-4 h-4" />
             <span>
-              Suhu Ruang: <strong>{latestLog.temperature.toFixed(1)}°C</strong>
+              Suhu ruang <strong>{latestLog.temperature.toFixed(1)}°C</strong>
             </span>
           </div>
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-          <span>Ambang waspada: &gt; 75% atau &gt; 34°C</span>
+        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span>Waspada di atas 75% atau 34°C</span>
           <span className="flex items-center gap-1">
-            <Clock className="w-3 h-3" />
+            <Clock className="w-4 h-4" />
             {formattedTime}
           </span>
         </div>
@@ -114,38 +115,36 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
 
       {/* Kartu 2: Intensitas Cahaya */}
       <div
-        className={`p-5 rounded-xl border-2 transition-all shadow-2xs flex flex-col justify-between ${borderClass}`}
+        className={`p-5 rounded-xl border transition-colors flex flex-col justify-between ${borderClass}`}
       >
         <div className="flex items-center justify-between text-slate-500 mb-2">
-          <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <Sun className="w-4 h-4 text-amber-500" />
-            <span>Intensitas Cahaya</span>
+          <span className="text-ui text-slate-600 flex items-center gap-2">
+            <Sun className="w-4 h-4" />
+            <span>Cahaya</span>
           </span>
-          <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-            LDR Lux
-          </span>
+          <span className="text-xs text-slate-500">Sensor LDR</span>
         </div>
 
         <div className="my-1">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 leading-none">
+            <span className="text-3xl font-medium text-slate-900 leading-none tabular-nums">
               {latestLog.lightLux.toFixed(0)}
             </span>
-            <span className="text-sm font-semibold text-slate-500">Lux</span>
+            <span className="text-sm font-medium text-slate-500">lux</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500 font-medium">
+          <p className="mt-2 text-ui text-slate-500 font-medium">
             {latestLog.lightLux > 300
-              ? "Pencahayaan terang (siang hari / lampu aktif)"
+              ? "Terang, siang hari atau lampu menyala"
               : latestLog.lightLux > 50
-              ? "Pencahayaan sedang / redup"
-              : "Kondisi gelap / malam hari"}
+              ? "Redup"
+              : "Gelap"}
           </p>
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-          <span>Deteksi aktivitas ruangan</span>
+        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span>Tanda ruangan sedang dipakai</span>
           <span className="flex items-center gap-1">
-            <Clock className="w-3 h-3" />
+            <Clock className="w-4 h-4" />
             {formattedTime}
           </span>
         </div>
@@ -153,46 +152,46 @@ export default function SensorMetricCards({ latestLog }: SensorMetricCardsProps)
 
       {/* Kartu 3: Kadar Gas (PPM) */}
       <div
-        className={`p-5 rounded-xl border-2 transition-all shadow-2xs flex flex-col justify-between ${borderClass}`}
+        className={`p-5 rounded-xl border transition-colors flex flex-col justify-between ${borderClass}`}
       >
         <div className="flex items-center justify-between text-slate-500 mb-2">
-          <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <Flame className="w-4 h-4 text-rose-500" />
-            <span>Konsentrasi Gas</span>
+          <span className="text-ui text-slate-600 flex items-center gap-2">
+            <Flame className="w-4 h-4" />
+            <span>Gas</span>
           </span>
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+            className={`text-xs font-medium px-2 py-0.5 rounded-full border ${
               latestLog.gasLevel > 600
-                ? "bg-red-50 text-red-700 border-red-200 animate-pulse font-bold"
+                ? "bg-red-50 text-red-700 border-red-200"
                 : latestLog.gasLevel >= 400
                 ? "bg-amber-50 text-amber-700 border-amber-200"
-                : "bg-slate-100 text-slate-600 border-slate-200"
+                : "text-slate-500 border-transparent px-0"
             }`}
           >
-            MQ-2 Sensor
+            Sensor MQ-2
           </span>
         </div>
 
         <div className="my-1">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 leading-none">
+            <span className="text-3xl font-medium text-slate-900 leading-none tabular-nums">
               {latestLog.gasLevel.toFixed(0)}
             </span>
-            <span className="text-sm font-semibold text-slate-500">PPM</span>
+            <span className="text-sm font-medium text-slate-500">ppm</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500 font-medium">
+          <p className="mt-2 text-ui text-slate-500 font-medium">
             {latestLog.gasLevel > 600
-              ? "BAHAYA: Konsentrasi gas melampaui batas kritis!"
+              ? "Bahaya: gas melewati batas kritis"
               : latestLog.gasLevel >= 400
-              ? "Waspada: Terdeteksi peningkatan uap / asap"
-              : "Kondisi udara normal dan terkendali"}
+              ? "Waspada: uap atau asap meningkat"
+              : "Udara normal"}
           </p>
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
-          <span>Waspada: ≥ 400 • Kritis: &gt; 600 PPM</span>
+        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span>Waspada dari 400, bahaya di atas 600 ppm</span>
           <span className="flex items-center gap-1">
-            <Clock className="w-3 h-3" />
+            <Clock className="w-4 h-4" />
             {formattedTime}
           </span>
         </div>

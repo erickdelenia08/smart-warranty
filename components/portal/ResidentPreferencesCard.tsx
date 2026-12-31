@@ -5,7 +5,6 @@ import {
   Mail,
   BellRing,
   BellOff,
-  Users,
   Smartphone,
   CheckCircle2,
   AlertCircle,
@@ -256,7 +255,7 @@ export default function ResidentPreferencesCard({
       onDeviceUpdated({ ...device, hasPush: true });
       setFeedback({
         type: "success",
-        text: "Notifikasi HP berhasil diaktifkan! Anda akan langsung mendapat kabar bila ada peringatan kondisi rumah atau perkembangan perbaikan.",
+        text: "Notifikasi HP sudah aktif. Anda akan langsung mendapat kabar bila ada peringatan kondisi rumah atau perkembangan perbaikan.",
       });
     } catch (err: unknown) {
       setFeedback({
@@ -302,23 +301,14 @@ export default function ResidentPreferencesCard({
   };
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+    <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
       {/* Header Kartu */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-        <div>
-          <h2 className="text-base font-bold text-slate-900 leading-snug">
-            Notifikasi &amp; Akses Rumah
-          </h2>
-          <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">
-            Atur pemberitahuan untuk Blok {blockCode}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-          <Users className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-          <span>
-            {activeCount}/{maxDevices} Perangkat
-          </span>
-        </span>
+      <div>
+        <h2 className="text-lg font-medium text-slate-900">Notifikasi</h2>
+        <p className="mt-1 text-base text-slate-600">
+          Halaman Blok {blockCode} dipakai di {activeCount} dari {maxDevices}{" "}
+          perangkat
+        </p>
       </div>
 
       {/* Pesan Status / Feedback */}
@@ -350,36 +340,34 @@ export default function ResidentPreferencesCard({
       )}
 
       {isStaff && (
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed">
-          Mode <strong>Pratinjau Pengelola</strong> (tidak mengurangi kuota{" "}
-          {maxDevices} perangkat penghuni).
-        </div>
+        <p className="text-sm text-slate-500">
+          Anda melihat ini sebagai pengelola, jadi tidak dihitung sebagai
+          perangkat penghuni
+        </p>
       )}
 
       {/* === 2 DROPDOWN UTAMA (Accordion) === */}
-      <div className="space-y-3">
-        {/* DROPDOWN 1: Notifikasi lewat Email */}
-        <details className="group rounded-xl border border-slate-200 bg-slate-50/40 overflow-hidden">
-          <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3.5 min-h-13 flex items-center justify-between gap-3 bg-white hover:bg-slate-50 transition-colors">
+      <div className="border-y border-slate-200 divide-y divide-slate-200">
+        {/* DROPDOWN 1: Lewat email */}
+        <details className="group">
+          <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none py-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-lg bg-slate-100 text-slate-700 shrink-0">
-                <Mail className="w-5 h-5" aria-hidden="true" />
-              </div>
+              <Mail className="w-5 h-5 shrink-0 text-slate-600" aria-hidden="true" />
               <div className="min-w-0">
-                <span className="block text-base font-bold text-slate-900 leading-snug">
-                  Notifikasi lewat Email
+                <span className="block text-base font-medium text-slate-900 leading-snug">
+                  Lewat email
                 </span>
                 <span className="block text-sm text-slate-600 truncate">
                   {savedEmail
-                    ? `Tersimpan: ${savedEmail}`
-                    : "Masukkan email untuk saran perawatan rumah"}
+                    ? savedEmail
+                    : "Belum diisi"}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               {savedEmail && (
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="text-sm text-emerald-700">
                   Aktif
                 </span>
               )}
@@ -392,7 +380,7 @@ export default function ResidentPreferencesCard({
 
           <form
             onSubmit={handleSaveEmail}
-            className="p-4 pt-3 border-t border-slate-200/80 space-y-3.5 bg-white"
+            className="pb-5 space-y-4"
           >
             <p className="text-sm text-slate-600 leading-relaxed">
               Isi alamat email Anda agar saran perawatan rumah dari sensor dapat
@@ -402,9 +390,9 @@ export default function ResidentPreferencesCard({
             <div>
               <label
                 htmlFor="resident-email-input"
-                className="block text-sm font-semibold text-slate-800 mb-1.5"
+                className="block text-sm font-medium text-slate-800 mb-1.5"
               >
-                Alamat Email
+                Alamat email
               </label>
               <div className="relative">
                 <Mail
@@ -427,9 +415,9 @@ export default function ResidentPreferencesCard({
               <div>
                 <label
                   htmlFor="resident-device-label-input"
-                  className="block text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block text-sm font-medium text-slate-800 mb-1.5"
                 >
-                  Nama Perangkat (Opsional)
+                  Nama perangkat (opsional)
                 </label>
                 <input
                   id="resident-device-label-input"
@@ -445,7 +433,7 @@ export default function ResidentPreferencesCard({
             <button
               type="submit"
               disabled={savingEmail || (!device && !isStaff)}
-              className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-xl transition-colors cursor-pointer"
+              className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-xl transition-colors cursor-pointer"
             >
               {savingEmail ? (
                 <>
@@ -455,36 +443,34 @@ export default function ResidentPreferencesCard({
               ) : (
                 <>
                   <Mail className="w-4 h-4" aria-hidden="true" />
-                  <span>Simpan Email</span>
+                  <span>Simpan email</span>
                 </>
               )}
             </button>
           </form>
         </details>
 
-        {/* DROPDOWN 2: Notifikasi Langsung ke HP (Pilihan Android / iPhone) */}
+        {/* DROPDOWN 2: Langsung ke HP (Pilihan Android / iPhone) */}
         {!isStaff && (
-          <details className="group rounded-xl border border-slate-200 bg-slate-50/40 overflow-hidden">
-            <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-4 py-3.5 min-h-13 flex items-center justify-between gap-3 bg-white hover:bg-slate-50 transition-colors">
+          <details className="group">
+            <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none py-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
-                  <BellRing className="w-5 h-5" aria-hidden="true" />
-                </div>
+              <BellRing className="w-5 h-5 shrink-0 text-slate-600" aria-hidden="true" />
                 <div className="min-w-0">
-                  <span className="block text-base font-bold text-slate-900 leading-snug">
-                    Notifikasi Langsung ke HP
+                  <span className="block text-base font-medium text-slate-900 leading-snug">
+                    Langsung ke HP
                   </span>
                   <span className="block text-sm text-slate-600">
                     {hasPush
                       ? "Sudah aktif di HP ini"
-                      : "Pilih jenis HP (Android / iPhone) untuk mengaktifkan"}
+                      : "Belum aktif"}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 {hasPush && (
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <span className="text-sm text-emerald-700">
                     Aktif
                   </span>
                 )}
@@ -495,7 +481,7 @@ export default function ResidentPreferencesCard({
               </div>
             </summary>
 
-            <div className="p-4 pt-3 border-t border-slate-200/80 space-y-4 bg-white">
+            <div className="pb-5 space-y-5">
               <p className="text-sm text-slate-600 leading-relaxed">
                 Dapatkan pemberitahuan langsung di layar HP saat ada peringatan
                 kondisi rumah atau perkembangan perbaikan dari teknisi.
@@ -503,8 +489,8 @@ export default function ResidentPreferencesCard({
 
               {/* Pilihan 2 Jenis HP: Android vs iPhone */}
               <div>
-                <span className="block text-sm font-semibold text-slate-800 mb-2">
-                  Pilih jenis HP yang sedang Anda gunakan:
+                <span className="block text-sm font-medium text-slate-800 mb-2">
+                  Jenis HP Anda
                 </span>
                 <div
                   className="grid grid-cols-2 gap-2.5"
@@ -515,9 +501,9 @@ export default function ResidentPreferencesCard({
                     type="button"
                     aria-pressed={phonePlatform === "android"}
                     onClick={() => setPhonePlatform("android")}
-                    className={`min-h-11 px-3.5 py-2.5 rounded-xl border text-base font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    className={`min-h-11 px-3.5 py-2.5 rounded-xl border text-base font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                       phonePlatform === "android"
-                        ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                        ? "bg-slate-900 text-white border-slate-900"
                         : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                     }`}
                   >
@@ -529,9 +515,9 @@ export default function ResidentPreferencesCard({
                     type="button"
                     aria-pressed={phonePlatform === "iphone"}
                     onClick={() => setPhonePlatform("iphone")}
-                    className={`min-h-11 px-3.5 py-2.5 rounded-xl border text-base font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    className={`min-h-11 px-3.5 py-2.5 rounded-xl border text-base font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                       phonePlatform === "iphone"
-                        ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                        ? "bg-slate-900 text-white border-slate-900"
                         : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                     }`}
                   >
@@ -543,10 +529,10 @@ export default function ResidentPreferencesCard({
 
               {/* Konten Khusus ANDROID */}
               {phonePlatform === "android" && (
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="space-y-3">
                   {hasPush ? (
                     <>
-                      <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                      <div className="flex items-center gap-2 text-sm font-medium text-emerald-800">
                         <CheckCircle2
                           className="w-5 h-5 text-emerald-600 shrink-0"
                           aria-hidden="true"
@@ -557,7 +543,7 @@ export default function ResidentPreferencesCard({
                         type="button"
                         onClick={handleDisablePush}
                         disabled={pushLoading}
-                        className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {pushLoading ? (
                           <Loader2
@@ -567,7 +553,7 @@ export default function ResidentPreferencesCard({
                         ) : (
                           <BellOff className="w-4 h-4" aria-hidden="true" />
                         )}
-                        <span>Matikan Notifikasi HP</span>
+                        <span>Matikan notifikasi HP</span>
                       </button>
                     </>
                   ) : (
@@ -575,13 +561,13 @@ export default function ResidentPreferencesCard({
                       <p className="text-sm text-slate-700 leading-relaxed">
                         Di HP Android, Anda bisa langsung mengaktifkan
                         notifikasi cukup dengan menekan tombol di bawah lalu
-                        pilih <strong>Izinkan (Allow)</strong>.
+                        pilih <strong>Izinkan</strong>.
                       </p>
                       <button
                         type="button"
                         onClick={handleEnablePush}
                         disabled={pushLoading || !device}
-                        className="w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-3 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 rounded-xl transition-colors cursor-pointer shadow-xs"
+                        className="w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-3 text-base font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-xl transition-colors cursor-pointer"
                       >
                         {pushLoading ? (
                           <>
@@ -594,7 +580,7 @@ export default function ResidentPreferencesCard({
                         ) : (
                           <>
                             <BellRing className="w-5 h-5" aria-hidden="true" />
-                            <span>Aktifkan Notifikasi HP</span>
+                            <span>Aktifkan notifikasi HP</span>
                           </>
                         )}
                       </button>
@@ -607,8 +593,8 @@ export default function ResidentPreferencesCard({
               {phonePlatform === "iphone" && (
                 <div className="space-y-3.5">
                   {hasPush ? (
-                    <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-medium text-emerald-900">
                         <CheckCircle2
                           className="w-5 h-5 text-emerald-600 shrink-0"
                           aria-hidden="true"
@@ -619,7 +605,7 @@ export default function ResidentPreferencesCard({
                         type="button"
                         onClick={handleDisablePush}
                         disabled={pushLoading}
-                        className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {pushLoading ? (
                           <Loader2
@@ -629,22 +615,22 @@ export default function ResidentPreferencesCard({
                         ) : (
                           <BellOff className="w-4 h-4" aria-hidden="true" />
                         )}
-                        <span>Matikan Notifikasi HP</span>
+                        <span>Matikan notifikasi HP</span>
                       </button>
                     </div>
                   ) : isStandalone ? (
-                    <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
-                      <p className="text-sm text-emerald-950 leading-relaxed">
+                    <div className="space-y-3">
+                      <p className="text-sm text-slate-700 leading-relaxed">
                         Halaman sudah dibuka dari <strong>Layar Utama iPhone</strong>.
                         Tekan tombol di bawah lalu pilih{" "}
-                        <strong>Izinkan (Allow)</strong> untuk mulai menerima
+                        <strong>Izinkan</strong> untuk mulai menerima
                         notifikasi.
                       </p>
                       <button
                         type="button"
                         onClick={handleEnablePush}
                         disabled={pushLoading || !device}
-                        className="w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-3 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 rounded-xl transition-colors cursor-pointer shadow-xs"
+                        className="w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-3 text-base font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-xl transition-colors cursor-pointer"
                       >
                         {pushLoading ? (
                           <>
@@ -657,33 +643,31 @@ export default function ResidentPreferencesCard({
                         ) : (
                           <>
                             <BellRing className="w-5 h-5" aria-hidden="true" />
-                            <span>Aktifkan Notifikasi HP</span>
+                            <span>Aktifkan notifikasi HP</span>
                           </>
                         )}
                       </button>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
-                      <p className="text-sm font-bold text-slate-900 leading-snug">
-                        Ikuti 3 langkah mudah ini di Safari iPhone agar
-                        notifikasi bisa masuk:
+                    <div className="space-y-3.5">
+                      <p className="text-sm font-medium text-slate-900 leading-snug">
+                        Tiga langkah di Safari iPhone
                       </p>
 
                       {/* Visualisasi 3 Langkah Bergambar Ikon */}
-                      <ol className="space-y-3">
+                      <ol className="space-y-5">
                         {/* Langkah 1 */}
-                        <li className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                          <div className="flex flex-col items-center shrink-0 gap-1">
-                            <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">
-                              1
-                            </span>
-                            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
-                              <Share className="w-5 h-5" aria-hidden="true" />
-                            </div>
-                          </div>
+                        <li className="flex items-start gap-3">
+                          <span className="w-6 text-base font-medium text-slate-900 tabular-nums">
+                            1.
+                          </span>
+                          <Share
+                            className="order-last w-5 h-5 mt-1 shrink-0 text-slate-600"
+                            aria-hidden="true"
+                          />
                           <div className="flex-1 text-sm text-slate-700 leading-relaxed pt-0.5">
-                            <p className="font-bold text-slate-900">
-                              Ketuk tombol Bagikan (Share)
+                            <p className="font-medium text-slate-900">
+                              Ketuk tombol Bagikan
                             </p>
                             <p className="mt-0.5">
                               Cari ikon <strong>kotak dengan panah ke atas</strong>{" "}
@@ -693,20 +677,16 @@ export default function ResidentPreferencesCard({
                         </li>
 
                         {/* Langkah 2 */}
-                        <li className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                          <div className="flex flex-col items-center shrink-0 gap-1">
-                            <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">
-                              2
-                            </span>
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 flex items-center justify-center">
-                              <PlusSquare
-                                className="w-5 h-5"
-                                aria-hidden="true"
-                              />
-                            </div>
-                          </div>
+                        <li className="flex items-start gap-3">
+                          <span className="w-6 text-base font-medium text-slate-900 tabular-nums">
+                            2.
+                          </span>
+                          <PlusSquare
+                            className="order-last w-5 h-5 mt-1 shrink-0 text-slate-600"
+                            aria-hidden="true"
+                          />
                           <div className="flex-1 text-sm text-slate-700 leading-relaxed pt-0.5">
-                            <p className="font-bold text-slate-900">
+                            <p className="font-medium text-slate-900">
                               Pilih &ldquo;Tambahkan ke Layar Utama&rdquo;
                             </p>
                             <p className="mt-0.5">
@@ -719,24 +699,23 @@ export default function ResidentPreferencesCard({
                         </li>
 
                         {/* Langkah 3 */}
-                        <li className="flex items-start gap-3 p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-                          <div className="flex flex-col items-center shrink-0 gap-1">
-                            <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">
-                              3
-                            </span>
-                            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
-                              <Home className="w-5 h-5" aria-hidden="true" />
-                            </div>
-                          </div>
+                        <li className="flex items-start gap-3">
+                          <span className="w-6 text-base font-medium text-slate-900 tabular-nums">
+                            3.
+                          </span>
+                          <Home
+                            className="order-last w-5 h-5 mt-1 shrink-0 text-slate-600"
+                            aria-hidden="true"
+                          />
                           <div className="flex-1 text-sm text-slate-700 leading-relaxed pt-0.5">
-                            <p className="font-bold text-slate-900">
-                              Buka dari Layar Utama &amp; Aktifkan
+                            <p className="font-medium text-slate-900">
+                              Buka dari Layar Utama
                             </p>
                             <p className="mt-0.5">
                               Tutup Safari, buka ikon{" "}
                               <strong>Smart Warranty</strong> di Layar Utama
                               iPhone Anda, lalu buka menu ini dan tekan tombol{" "}
-                              <strong>Aktifkan Notifikasi HP</strong>.
+                              <strong>Aktifkan notifikasi HP</strong>.
                             </p>
                           </div>
                         </li>
@@ -750,25 +729,25 @@ export default function ResidentPreferencesCard({
         )}
       </div>
 
-      {/* Bagian Bawah: Simpan/Salin Alamat Rumah & Lepas Perangkat */}
+      {/* Bagian Bawah: Simpan/Salin alamat rumah & Lepas perangkat */}
       {!isStaff && (
-        <div className="pt-3 border-t border-slate-100 space-y-3">
+        <div>
           <div className="flex flex-wrap items-center gap-2">
             {!isStandalone && canInstallPwa && (
               <button
                 type="button"
                 onClick={onInstallPwa}
-                className="min-h-11 inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                className="min-h-11 inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
-                <span>Simpan ke Layar Utama</span>
+                <span>Simpan ke layar utama</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={handleCopyUniqueLink}
-              className="min-h-11 inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors cursor-pointer"
+              className="min-h-11 inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors cursor-pointer"
             >
               {copiedLink ? (
                 <Check
@@ -779,7 +758,7 @@ export default function ResidentPreferencesCard({
                 <Copy className="w-4 h-4 text-slate-500" aria-hidden="true" />
               )}
               <span>
-                {copiedLink ? "Alamat Tersalin" : "Salin Alamat Rumah"}
+                {copiedLink ? "Alamat tersalin" : "Salin alamat rumah"}
               </span>
             </button>
 
@@ -787,14 +766,14 @@ export default function ResidentPreferencesCard({
               type="button"
               onClick={handleLeave}
               disabled={leaving}
-              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 rounded-xl transition-colors cursor-pointer ml-auto"
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 rounded-xl transition-colors cursor-pointer ml-auto"
             >
               {leaving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               ) : (
                 <LogOut className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>Lepas Perangkat</span>
+              <span>Lepas perangkat</span>
             </button>
           </div>
         </div>

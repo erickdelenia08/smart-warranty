@@ -124,17 +124,17 @@ function RevokeUnitAccessModalContent({
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200">
+            <div className="p-2 rounded-lg bg-red-50 text-red-600 border border-red-200">
               <ShieldOff className="w-4 h-4" />
             </div>
             <div>
               <h3
                 id="revoke-unit-access-modal-title"
-                className="text-sm font-bold text-slate-900"
+                className="text-base font-medium text-slate-900"
               >
-                Cabut Hak Akses Penghuni
+                Cabut hak akses penghuni
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Rotasi QR &amp; tautan portal untuk Blok {unit.blockCode}
               </p>
             </div>
@@ -151,31 +151,31 @@ function RevokeUnitAccessModalContent({
         </div>
 
         {/* Ringkasan Unit */}
-        <div className="mb-3.5 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs">
+        <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 px-4 py-2 text-ui">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-slate-900">
+            <span className="font-medium text-slate-900">
               Blok {unit.blockCode}
             </span>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               {unit.cluster} &bull; {unit.houseType}
             </span>
           </div>
-          <p className="text-[11px] text-slate-600 mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             Pemilik saat ini:{" "}
-            <strong className="font-semibold text-slate-800">
+            <strong className="font-medium text-slate-800">
               {unit.ownerName || "Belum diisi"}
             </strong>
           </p>
         </div>
 
         {/* Peringatan Risiko */}
-        <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-900 flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+        <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3 text-ui text-red-900 flex items-start gap-3">
+          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-1" />
           <div className="space-y-1 leading-snug">
-            <p className="font-semibold text-red-950">
+            <p className="font-medium text-red-950">
               Tautan &amp; stiker QR lama akan langsung dibatalkan permanen.
             </p>
-            <p className="text-[11px] text-red-800">
+            <p className="text-xs text-red-800">
               Penghuni lama tidak dapat lagi membuka portal atau mengirim
               laporan kerusakan. Riwayat tiket laporan, perangkat IoT, dan log
               sensor tetap tersimpan aman.
@@ -187,23 +187,23 @@ function RevokeUnitAccessModalContent({
         {error && (
           <div
             role="alert"
-            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-start gap-2"
+            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-ui text-red-700 flex items-start gap-2"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-1" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Pilihan Aksi Nama Pemilik */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          <fieldset className="space-y-2.5" disabled={isSubmitting}>
-            <legend className="text-xs font-semibold text-slate-700 mb-1.5">
-              Status Nama Pemilik Setelah Pencabutan
+          <fieldset className="space-y-3" disabled={isSubmitting}>
+            <legend className="text-ui font-medium text-slate-700 mb-2">
+              Status nama pemilik setelah pencabutan
             </legend>
 
             {/* Opsi 1: CLEAR */}
             <label
-              className={`flex items-start gap-2.5 p-3 rounded-xl border transition-colors cursor-pointer ${
+              className={`flex items-start gap-3 p-3 rounded-xl border transition-colors cursor-pointer ${
                 ownerAction === "CLEAR"
                   ? "border-slate-900 bg-slate-50"
                   : "border-slate-200 bg-white hover:bg-slate-50/70"
@@ -219,13 +219,13 @@ function RevokeUnitAccessModalContent({
                   setFieldError(null);
                   setError(null);
                 }}
-                className="mt-0.5 accent-slate-900"
+                className="mt-1 accent-slate-900"
               />
-              <div className="text-xs">
-                <p className="font-semibold text-slate-900">
+              <div className="text-ui">
+                <p className="font-medium text-slate-900">
                   Kosongkan nama pemilik
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                <p className="text-xs text-slate-500 mt-1 leading-snug">
                   Nama pemilik dihapus menjadi kosong (-) dan dapat diisi nanti.
                 </p>
               </div>
@@ -239,7 +239,7 @@ function RevokeUnitAccessModalContent({
                   : "border-slate-200 bg-white hover:bg-slate-50/70"
               }`}
             >
-              <label className="flex items-start gap-2.5 p-3 cursor-pointer">
+              <label className="flex items-start gap-3 p-3 cursor-pointer">
                 <input
                   type="radio"
                   name="ownerAction"
@@ -249,13 +249,13 @@ function RevokeUnitAccessModalContent({
                     setOwnerAction("REPLACE");
                     setError(null);
                   }}
-                  className="mt-0.5 accent-slate-900"
+                  className="mt-1 accent-slate-900"
                 />
-                <div className="text-xs">
-                  <p className="font-semibold text-slate-900">
+                <div className="text-ui">
+                  <p className="font-medium text-slate-900">
                     Ganti dengan nama pemilik baru
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                  <p className="text-xs text-slate-500 mt-1 leading-snug">
                     Langsung cantumkan nama pemilik berikutnya pada unit ini.
                   </p>
                 </div>
@@ -266,11 +266,11 @@ function RevokeUnitAccessModalContent({
                   <div className="flex items-center justify-between mb-1">
                     <label
                       htmlFor="revoke-new-owner-name"
-                      className="block text-[11px] font-semibold text-slate-700"
+                      className="block text-xs font-medium text-slate-700"
                     >
                       Nama Pemilik Baru *
                     </label>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       {newOwnerName.length}/{OWNER_NAME_MAX_LENGTH}
                     </span>
                   </div>
@@ -285,10 +285,10 @@ function RevokeUnitAccessModalContent({
                     maxLength={OWNER_NAME_MAX_LENGTH}
                     placeholder="Contoh: Siti Rahma"
                     autoFocus
-                    className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800 placeholder:text-slate-400"
+                    className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800 placeholder:text-slate-400"
                   />
                   {fieldError && (
-                    <p role="alert" className="mt-1 text-[11px] text-red-600">
+                    <p role="alert" className="mt-1 text-xs text-red-600">
                       {fieldError}
                     </p>
                   )}
@@ -303,23 +303,23 @@ function RevokeUnitAccessModalContent({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-ui font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:bg-red-300 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-ui font-medium text-white bg-red-600 hover:bg-red-700 disabled:bg-red-300 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Memproses...</span>
                 </>
               ) : (
                 <>
-                  <ShieldOff className="w-3.5 h-3.5" />
+                  <ShieldOff className="w-4 h-4" />
                   <span>Cabut Akses &amp; Buat QR Baru</span>
                 </>
               )}

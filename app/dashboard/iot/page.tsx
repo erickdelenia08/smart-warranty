@@ -25,13 +25,13 @@ export default async function DashboardIotPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Monitoring IoT &amp; Diagnosis AI
+        <h1 className="text-2xl font-medium text-slate-900">
+          Monitoring sensor
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Pantau pembacaan mikrokontroler Retention Kit secara real-time dan evaluasi peringatan dini Lapis 2
+        <p className="text-ui text-slate-500 mt-1">
+          Kondisi rumah dari kit sensor dan saran perawatannya
         </p>
       </div>
 

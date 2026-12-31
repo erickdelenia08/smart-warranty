@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -132,11 +132,67 @@ async function compressImage(
   });
 }
 
+function StepHeading({
+  number,
+  title,
+  htmlFor,
+  isDone = false,
+  isOptional = false,
+}: {
+  number: number;
+  title: string;
+  htmlFor?: string;
+  isDone?: boolean;
+  isOptional?: boolean;
+}) {
+  const content = (
+    <>
+      <span
+        className={`w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-sm font-medium ${
+          isDone ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-700"
+        }`}
+      >
+        {isDone ? (
+          <>
+            <Check className="w-4 h-4" aria-hidden="true" />
+            <span className="sr-only">Langkah {number} terisi:</span>
+          </>
+        ) : (
+          number
+        )}
+      </span>
+      <span>
+        {title}
+        {isOptional && (
+          <span className="ml-1.5 text-sm font-normal text-slate-500">
+            opsional
+          </span>
+        )}
+      </span>
+    </>
+  );
+  const className =
+    "flex items-center gap-3 mb-4 text-lg font-medium text-slate-900";
+
+  return htmlFor ? (
+    <label htmlFor={htmlFor} className={className}>
+      {content}
+    </label>
+  ) : (
+    <h3 className={className}>{content}</h3>
+  );
+}
+
+const STEP_CLASS =
+  "py-6 border-t border-slate-200 first:pt-0 first:border-t-0";
+
 export default function DamageReportForm({
   qrToken,
   warrantyIsActive,
   onSuccess,
 }: DamageReportFormProps) {
+  // Form ini bisa dirender dua kali (mobile & desktop), jadi id harus unik
+  const formId = useId();
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
   const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -151,7 +207,7 @@ export default function DamageReportForm({
     handleSubmit,
     setValue,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitted },
   } = useForm<FormInput>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -164,6 +220,7 @@ export default function DamageReportForm({
   });
 
   const selectedCategory = useWatch({ control, name: "category" });
+  const customCategory = useWatch({ control, name: "customCategory" });
   const selectedSubIssues = useWatch({ control, name: "subIssues" }) || [];
 
   const handleCategorySelect = (category: DamageCategory) => {
@@ -174,7 +231,8 @@ export default function DamageReportForm({
     // Reset subIssues & custom symptoms saat berpindah kategori
     setCustomSymptoms([]);
     setCustomSymptomInput("");
-    setValue("subIssues", [], { shouldValidate: true });
+    // Jangan tampilkan pesan salah sebelum penghuni sempat memilih
+    setValue("subIssues", [], { shouldValidate: isSubmitted });
   };
 
   const handleToggleChip = (chip: string) => {
@@ -287,16 +345,16 @@ export default function DamageReportForm({
     ? DAMAGE_CATEGORIES[selectedCategory]
     : undefined;
 
+  const isCategoryDone =
+    Boolean(selectedCategory) &&
+    (selectedCategory !== DamageCategory.LAINNYA ||
+      (customCategory?.trim().length ?? 0) >= 2);
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
-      <div className="mb-5 pb-3.5 border-b border-slate-100">
-        <h2 className="text-lg font-bold text-slate-900">
-          Form Laporan Kerusakan
-        </h2>
-        <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-          Pilih bagian rumah yang bermasalah dan tandai kerusakan yang terjadi
-        </p>
-      </div>
+    <div>
+      <h2 className="lg:hidden mb-4 text-xl font-medium text-slate-900">
+        Lapor kerusakan
+      </h2>
 
       {submitError && (
         <div
@@ -308,13 +366,18 @@ export default function DamageReportForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6"
+      >
         {/* 1. Kategori Kerusakan */}
-        <div>
-          <label className="block text-base font-bold text-slate-900 mb-2.5">
-            1. Bagian Rumah yang Rusak <span className="text-red-500">*</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className={STEP_CLASS}>
+          <StepHeading
+            number={1}
+            title="Bagian rumah yang rusak"
+            isDone={isCategoryDone}
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {DAMAGE_CATEGORY_LIST.map((cat) => {
               const Icon = CATEGORY_ICONS[cat.key];
               const isSelected = selectedCategory === cat.key;
@@ -323,22 +386,15 @@ export default function DamageReportForm({
                   key={cat.key}
                   type="button"
                   onClick={() => handleCategorySelect(cat.key)}
-                  className={`min-h-13 flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                  aria-pressed={isSelected}
+                  className={`last:col-span-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                      ? "border-slate-900 bg-slate-900 text-white"
                       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
                   }`}
                 >
-                  <div
-                    className={`p-2 rounded-lg shrink-0 ${
-                      isSelected
-                        ? "bg-slate-800 text-white"
-                        : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-sm font-semibold leading-snug">
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <span className="text-base leading-snug">
                     {cat.label}
                   </span>
                 </button>
@@ -353,16 +409,16 @@ export default function DamageReportForm({
 
           {/* Input Area / Jenis Kerusakan Sendiri saat memilih "Lainnya" */}
           {selectedCategory === DamageCategory.LAINNYA && (
-            <div className="mt-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="mt-4">
               <label
-                htmlFor="customCategory"
-                className="block text-sm font-semibold text-slate-800 mb-2"
+                htmlFor={`${formId}-custom-category`}
+                className="block text-sm font-medium text-slate-800 mb-2"
               >
-                Tulis Bagian Rumah yang Rusak{" "}
+                Bagian rumah yang rusak{" "}
                 <span className="text-red-500">*</span>
               </label>
               <input
-                id="customCategory"
+                id={`${formId}-custom-category`}
                 type="text"
                 placeholder="Contoh: Atap genteng, Stopkontak, Kanopi"
                 {...register("customCategory")}
@@ -382,104 +438,104 @@ export default function DamageReportForm({
         </div>
 
         {/* 2. Gejala Cepat (Quick Chips Multi-Select + Tambah Gejala Sendiri) */}
-        {activeCategoryMeta && (
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl transition-all space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                <span>Pilih Jenis Kerusakan</span>
-                <span className="text-red-500">*</span>
-              </label>
-              <span className="text-xs text-slate-500">
-                Bisa pilih lebih dari satu
-              </span>
-            </div>
+        <div className={STEP_CLASS}>
+          <StepHeading
+            number={2}
+            title="Jenis kerusakan"
+            isDone={selectedSubIssues.length > 0}
+          />
+          {!activeCategoryMeta ? (
+            <p className="text-sm text-slate-500">Pilih bagian rumah dulu</p>
+          ) : (
+            <div className="space-y-3.5">
+              <p className="text-sm text-slate-500">Bisa pilih lebih dari satu</p>
 
-            <div className="flex flex-wrap gap-2">
-              {[...activeCategoryMeta.quickChips, ...customSymptoms].map(
-                (chip) => {
-                  const isChecked = selectedSubIssues.includes(chip);
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => handleToggleChip(chip)}
-                      className={`min-h-11 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-all cursor-pointer border ${
-                        isChecked
-                          ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
-                          : "bg-white text-slate-800 border-slate-300 hover:border-slate-400 hover:bg-slate-100"
-                      }`}
-                    >
-                      {isChecked && <Check className="w-4 h-4 text-white" aria-hidden="true" />}
-                      <span>{chip}</span>
-                    </button>
-                  );
-                }
+              <div className="flex flex-wrap gap-2">
+                {[...activeCategoryMeta.quickChips, ...customSymptoms].map(
+                  (chip) => {
+                    const isChecked = selectedSubIssues.includes(chip);
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => handleToggleChip(chip)}
+                        aria-pressed={isChecked}
+                        className={`min-h-11 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-base transition-colors cursor-pointer border ${
+                          isChecked
+                            ? "bg-emerald-700 text-white border-emerald-700"
+                            : "bg-white text-slate-800 border-slate-300 hover:border-slate-400 hover:bg-slate-100"
+                        }`}
+                      >
+                        {isChecked && <Check className="w-4 h-4 text-white" aria-hidden="true" />}
+                        <span>{chip}</span>
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+
+              {/* Tambah Gejala Sendiri */}
+              <div className="pt-2">
+                <label
+                  htmlFor={`${formId}-custom-symptom`}
+                  className="block text-base text-slate-700 mb-2"
+                >
+                  Tidak ada di pilihan? Tulis sendiri
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id={`${formId}-custom-symptom`}
+                    type="text"
+                    value={customSymptomInput}
+                    onChange={(e) => setCustomSymptomInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddCustomSymptom();
+                      }
+                    }}
+                    placeholder="Misal: kabel terkelupas"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 min-h-11 text-base bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/15 placeholder:text-slate-400 text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomSymptom}
+                    disabled={!customSymptomInput.trim()}
+                    className="min-h-11 inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-500 rounded-xl transition-colors cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Tambah</span>
+                  </button>
+                </div>
+              </div>
+
+              {errors.subIssues && (
+                <p className="text-sm text-red-600">{errors.subIssues.message}</p>
               )}
             </div>
-
-            {/* Tambah Gejala Sendiri */}
-            <div className="pt-3 border-t border-slate-200/80">
-              <label
-                htmlFor="custom-symptom-input"
-                className="block text-sm font-medium text-slate-700 mb-2"
-              >
-                Tidak ada di pilihan? Tulis sendiri:
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="custom-symptom-input"
-                  type="text"
-                  value={customSymptomInput}
-                  onChange={(e) => setCustomSymptomInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddCustomSymptom();
-                    }
-                  }}
-                  placeholder="Misal: Kabel terkelupas..."
-                  className="flex-1 px-3.5 py-2.5 min-h-11 text-base bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/15 placeholder:text-slate-400 text-slate-900"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddCustomSymptom}
-                  disabled={!customSymptomInput.trim()}
-                  className="min-h-11 inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer shrink-0"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Tambah</span>
-                </button>
-              </div>
-            </div>
-
-            {errors.subIssues && (
-              <p className="text-sm text-red-600">{errors.subIssues.message}</p>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
         {/* 3. Deskripsi Tambahan (Opsional) */}
-        <div>
-          <label
-            htmlFor="description"
-            className="block text-base font-bold text-slate-900 mb-2"
-          >
-            2. Keterangan Tambahan (Opsional)
-          </label>
+        <div className={STEP_CLASS}>
+          <StepHeading
+            number={3}
+            title="Keterangan tambahan"
+            htmlFor={`${formId}-description`}
+            isOptional
+          />
           <textarea
-            id="description"
+            id={`${formId}-description`}
             rows={3}
-            placeholder="Contoh: Air menetes saat hujan deras di kamar belakang..."
+            placeholder="Contoh: Air menetes saat hujan deras di kamar belakang"
             {...register("description")}
             className="w-full p-3.5 text-base bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/15 transition-colors placeholder:text-slate-400 text-slate-900 resize-none"
           />
         </div>
 
         {/* 4. Unggah Foto Bukti */}
-        <div>
-          <label className="block text-base font-bold text-slate-900 mb-2">
-            3. Foto Kerusakan (Opsional)
-          </label>
+        <div className={STEP_CLASS}>
+          <StepHeading number={4} title="Foto kerusakan" isOptional />
 
           {!photoPreview ? (
             <div>
@@ -490,21 +546,19 @@ export default function DamageReportForm({
                 capture="environment"
                 onChange={handleFileChange}
                 className="hidden"
-                id="photo-upload"
+                id={`${formId}-photo`}
               />
               <label
-                htmlFor="photo-upload"
-                className="flex flex-col items-center justify-center gap-2.5 p-5 border-2 border-dashed border-slate-300 rounded-2xl hover:border-slate-400 hover:bg-slate-50 transition-colors cursor-pointer text-slate-600"
+                htmlFor={`${formId}-photo`}
+                className="flex flex-col items-center justify-center gap-2 p-6 border border-dashed border-slate-400 rounded-xl hover:border-slate-400 hover:bg-slate-50 transition-colors cursor-pointer text-slate-600"
               >
-                <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-slate-700">
-                  <Camera className="w-5 h-5" aria-hidden="true" />
-                </div>
+                <Camera className="w-6 h-6" aria-hidden="true" />
                 <div className="text-center">
-                  <p className="text-base font-semibold text-slate-800">
-                    Ambil Foto Kamera / Pilih Galeri
+                  <p className="text-base font-medium text-slate-800">
+                    Tambah foto
                   </p>
                   <p className="text-xs text-slate-500 mt-1">
-                    Foto otomatis dikecilkan agar cepat terkirim
+                    Dari kamera atau galeri HP
                   </p>
                 </div>
               </label>
@@ -520,7 +574,7 @@ export default function DamageReportForm({
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-800 truncate">
+                <p className="text-sm font-medium text-slate-800 truncate">
                   {selectedPhoto?.name || "foto-kerusakan.jpg"}
                 </p>
                 <p className="text-xs text-slate-600 mt-0.5">
@@ -546,15 +600,14 @@ export default function DamageReportForm({
         </div>
 
         {/* 5. Nomor WhatsApp */}
-        <div>
-          <label
-            htmlFor="reporterWa"
-            className="block text-base font-bold text-slate-900 mb-2"
-          >
-            4. Nomor WhatsApp Anda <span className="text-red-500">*</span>
-          </label>
+        <div className={STEP_CLASS}>
+          <StepHeading
+            number={5}
+            title="Nomor WhatsApp Anda"
+            htmlFor={`${formId}-wa`}
+          />
           <input
-            id="reporterWa"
+            id={`${formId}-wa`}
             type="tel"
             autoComplete="tel"
             placeholder="Contoh: 081234567890"
@@ -571,7 +624,7 @@ export default function DamageReportForm({
             </p>
           ) : (
             <p className="mt-1.5 text-sm text-slate-500">
-              Dipakai teknisi untuk menghubungi jadwal kunjungan perbaikan.
+              Teknisi akan menghubungi nomor ini untuk jadwal perbaikan
             </p>
           )}
         </div>
@@ -581,30 +634,26 @@ export default function DamageReportForm({
           <button
             type="submit"
             disabled={isSubmitting || isCompressing}
-            className={`w-full min-h-13 py-3.5 px-5 rounded-xl text-base font-bold text-white transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer ${
-              warrantyIsActive
-                ? "bg-slate-900 hover:bg-slate-800 active:bg-slate-950 disabled:bg-slate-400"
-                : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-blue-400"
-            }`}
+            className="w-full min-h-13 py-3.5 px-5 rounded-xl text-base font-medium text-white transition-colors flex items-center justify-center gap-2 cursor-pointer bg-slate-900 hover:bg-slate-800 active:bg-slate-950 disabled:bg-slate-400"
           >
             {isSubmitting || isCompressing ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin text-white" aria-hidden="true" />
                 <span>
                   {isCompressing
-                    ? "Memproses Foto..."
-                    : "Mengirim Laporan..."}
+                    ? "Memproses foto..."
+                    : "Mengirim laporan..."}
                 </span>
               </>
             ) : warrantyIsActive ? (
-              <span>Kirim Laporan Kerusakan</span>
+              <span>Kirim laporan</span>
             ) : (
-              <span>Kirim Permintaan Perbaikan</span>
+              <span>Kirim permintaan perbaikan</span>
             )}
           </button>
 
           {!warrantyIsActive && (
-            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2.5 text-slate-600 text-sm leading-relaxed">
+            <div className="mt-4 flex items-start gap-3 text-slate-600 text-sm leading-relaxed">
               <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 text-slate-500" aria-hidden="true" />
               <span>
                 Masa garansi rumah sudah berakhir. Permintaan perbaikan akan

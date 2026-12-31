@@ -72,16 +72,16 @@ export default function IotMonitoringDashboard({
       />
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-ui text-red-700 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>Gagal memuat telemetri real-time. Memeriksa koneksi...</span>
+          <span>Data sensor gagal dimuat. Mencoba lagi...</span>
         </div>
       )}
 
       {isLoading && !data && (
         <div className="p-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 flex flex-col items-center justify-center gap-2">
           <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
-          <span className="text-xs">Menghubungkan ke aliran telemetri IoT...</span>
+          <span className="text-ui">Memuat data sensor...</span>
         </div>
       )}
 
@@ -89,19 +89,17 @@ export default function IotMonitoringDashboard({
       <SensorMetricCards latestLog={latestLog} />
 
       {/* 3. Visualisasi Tren Grafik Garis 20 Data Terakhir */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+      <div className="bg-white p-5 rounded-xl border border-slate-200">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Grafik Tren Telemetri Real-Time (20 Log Terakhir)
+            <h2 className="text-base font-medium text-slate-900">
+              20 pembacaan terakhir
             </h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Pantau fluktuasi Kelembapan (%), Intensitas Cahaya (Lux), dan Konsentrasi Gas (PPM)
+            <p className="text-xs text-slate-400 mt-1">
+              Kelembapan, cahaya, dan gas dari perangkat terpilih
             </p>
           </div>
-          <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-            Polling 3s
-          </span>
+          <span className="text-xs text-slate-500">Diperbarui tiap 3 detik</span>
         </div>
 
         <SensorLineChart logs={recentLogs} />
