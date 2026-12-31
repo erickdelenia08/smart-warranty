@@ -4,7 +4,10 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
-import { getPlainLanguageSensorHint } from "@/lib/constants";
+import {
+  REPORT_UNIT_INCLUDE,
+  toDashboardReport,
+} from "@/lib/report-list";
 import { updateReportSchema, validateReportTransition } from "@/lib/validations";
 import { notifyUnitReportStatusUpdate } from "@/lib/notifications";
 import { NO_STORE_HEADERS } from "@/lib/units";
@@ -55,6 +58,65 @@ async function saveRepairPhotoFile(
     return { url: `/uploads/${uniqueFilename}` };
   } catch {
     return { url: `data:${mimeType};base64,${buffer.toString("base64")}` };
+  }
+}
+
+/**
+ * GET /api/reports/[id]
+ * Memerlukan autentikasi role DEVELOPER atau TEKNISI.
+ * Detail satu laporan, termasuk isi foto (tidak ikut di daftar).
+ */
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const role = session.user.role;
+    if (role !== "DEVELOPER" && role !== "TEKNISI") {
+      return NextResponse.json(
+        { error: "Akses ditolak: role tidak memiliki wewenang" },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const { id } = await params;
+    const report = await prisma.damageReport.findUnique({
+      where: { id },
+      include: REPORT_UNIT_INCLUDE,
+    });
+
+    if (!report) {
+      return NextResponse.json(
+        { error: "Laporan kerusakan tidak ditemukan" },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        ...toDashboardReport(report, {
+          hasPhoto: Boolean(report.photoUrl),
+          hasRepairPhoto: Boolean(report.repairPhotoUrl),
+        }),
+        photoUrl: report.photoUrl,
+        repairPhotoUrl: report.repairPhotoUrl,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+  } catch (error) {
+    console.error("[API GET Report Detail Error]:", error);
+    return NextResponse.json(
+      { error: "Gagal mengambil detail laporan" },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 
@@ -291,32 +353,7 @@ export async function PATCH(
           reporterWa: updateData.reporterWa,
         }),
       },
-      include: {
-        unit: {
-          select: {
-            id: true,
-            blockCode: true,
-            cluster: true,
-            houseType: true,
-            ownerName: true,
-            hasSensor: true,
-            devices: {
-              where: { isActive: true },
-              select: { id: true },
-            },
-            sensorLogs: {
-              orderBy: { createdAt: "desc" },
-              take: 1,
-              select: {
-                temperature: true,
-                humidity: true,
-                gasLevel: true,
-                alertLevel: true,
-              },
-            },
-          },
-        },
-      },
+      include: REPORT_UNIT_INCLUDE,
     });
 
     const statusChanged =
@@ -345,35 +382,13 @@ export async function PATCH(
       }
     }
 
-    const hasIot =
-      updatedReportRaw.unit.hasSensor ||
-      updatedReportRaw.unit.devices.length > 0;
-    const latestSensor = updatedReportRaw.unit.sensorLogs[0] ?? null;
-
     const responsePayload = {
-      id: updatedReportRaw.id,
-      unitId: updatedReportRaw.unitId,
-      category: updatedReportRaw.category,
-      customCategory: updatedReportRaw.customCategory,
-      subIssues: updatedReportRaw.subIssues,
-      description: updatedReportRaw.description,
+      ...toDashboardReport(updatedReportRaw, {
+        hasPhoto: Boolean(updatedReportRaw.photoUrl),
+        hasRepairPhoto: Boolean(updatedReportRaw.repairPhotoUrl),
+      }),
       photoUrl: updatedReportRaw.photoUrl,
       repairPhotoUrl: updatedReportRaw.repairPhotoUrl,
-      reporterWa: updatedReportRaw.reporterWa,
-      serviceType: updatedReportRaw.serviceType,
-      status: updatedReportRaw.status,
-      technicianName: updatedReportRaw.technicianName,
-      repairNote: updatedReportRaw.repairNote,
-      createdAt: updatedReportRaw.createdAt,
-      updatedAt: updatedReportRaw.updatedAt,
-      sensorHint: getPlainLanguageSensorHint(latestSensor, hasIot),
-      unit: {
-        id: updatedReportRaw.unit.id,
-        blockCode: updatedReportRaw.unit.blockCode,
-        cluster: updatedReportRaw.unit.cluster,
-        houseType: updatedReportRaw.unit.houseType,
-        ownerName: updatedReportRaw.unit.ownerName,
-      },
     };
 
     return NextResponse.json(responsePayload, { headers: NO_STORE_HEADERS });

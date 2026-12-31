@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import StatusLabel from "@/components/dashboard/StatusLabel";
 import BlockPlate from "@/components/ui/BlockPlate";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { parseSubIssues } from "@/lib/sub-issues";
 
 const POLL_INTERVAL_MS = 15_000;
@@ -42,8 +43,10 @@ export interface ReportItemWithUnit {
   customCategory?: string | null;
   subIssues: string;
   description: string | null;
-  photoUrl: string | null;
-  repairPhotoUrl: string | null;
+  /** Daftar hanya membawa penanda; isi foto dimuat saat drawer dibuka */
+  hasPhoto: boolean;
+  hasRepairPhoto: boolean;
+  updatedAt: string | Date;
   reporterWa: string | null;
   serviceType: ServiceType;
   status: ReportStatus;
@@ -223,6 +226,68 @@ export default function ReportsTableManager({
       previewUrlRef.current = null;
     }
   }, []);
+
+  // Foto penuh laporan yang sedang dibuka (tidak ikut polling daftar)
+  const [photoDetail, setPhotoDetail] = useState<{
+    id: string;
+    photoUrl: string | null;
+    repairPhotoUrl: string | null;
+    failed: boolean;
+  } | null>(null);
+  const [photoReloadKey, setPhotoReloadKey] = useState(0);
+  const [isResolveConfirmOpen, setIsResolveConfirmOpen] = useState(false);
+  const closeResolveConfirm = useCallback(
+    () => setIsResolveConfirmOpen(false),
+    []
+  );
+
+  const selectedId = selectedReport?.id;
+  const selectedUpdatedAt = selectedReport
+    ? new Date(selectedReport.updatedAt).getTime()
+    : 0;
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    const loadPhotos = async () => {
+      try {
+        const res = await fetch(`/api/reports/${selectedId}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) throw new Error("Gagal memuat foto");
+        const json = (await res.json()) as {
+          photoUrl: string | null;
+          repairPhotoUrl: string | null;
+        };
+        if (!cancelled) {
+          setPhotoDetail({
+            id: selectedId,
+            photoUrl: json.photoUrl,
+            repairPhotoUrl: json.repairPhotoUrl,
+            failed: false,
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          // Pertahankan foto yang sudah tampil jika hanya penyegaran yang gagal
+          setPhotoDetail((prev) =>
+            prev?.id === selectedId && !prev.failed
+              ? prev
+              : {
+                  id: selectedId,
+                  photoUrl: null,
+                  repairPhotoUrl: null,
+                  failed: true,
+                }
+          );
+        }
+      }
+    };
+    void loadPhotos();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, selectedUpdatedAt, photoReloadKey]);
 
   const clearPendingRepairPhoto = useCallback(() => {
     revokePreviewUrl();
@@ -505,6 +570,7 @@ export default function ReportsTableManager({
   const handleOpenDrawer = (report: ReportItemWithUnit) => {
     clearPendingRepairPhoto();
     setRemoveRepairPhoto(false);
+    setIsResolveConfirmOpen(false);
     setSelectedReport(report);
     setUpdateSuccessMessage(null);
     setUpdateError(null);
@@ -524,6 +590,7 @@ export default function ReportsTableManager({
   const handleCloseDrawer = () => {
     clearPendingRepairPhoto();
     setRemoveRepairPhoto(false);
+    setIsResolveConfirmOpen(false);
     setSelectedReport(null);
     setUpdateSuccessMessage(null);
     setUpdateError(null);
@@ -573,7 +640,7 @@ export default function ReportsTableManager({
 
   const handleRemoveRepairPhotoClick = () => {
     clearPendingRepairPhoto();
-    if (selectedReport?.repairPhotoUrl) {
+    if (selectedReport?.hasRepairPhoto) {
       setRemoveRepairPhoto(true);
     }
   };
@@ -591,7 +658,7 @@ export default function ReportsTableManager({
     const trimmedTech = technicianNameInput.trim();
     const hasPhoto = Boolean(
       pendingRepairFile ||
-        (!removeRepairPhoto && selectedReport.repairPhotoUrl)
+        (!removeRepairPhoto && selectedReport.hasRepairPhoto)
     );
 
     if (targetStatus === ReportStatus.IN_PROGRESS && trimmedTech.length === 0) {
@@ -615,6 +682,14 @@ export default function ReportsTableManager({
         return;
       }
     }
+
+    // Selesai bersifat permanen: minta konfirmasi dulu
+    if (targetStatus === ReportStatus.RESOLVED && !isResolveConfirmOpen) {
+      setUpdateError(null);
+      setIsResolveConfirmOpen(true);
+      return;
+    }
+    setIsResolveConfirmOpen(false);
 
     try {
       setIsUpdating(true);
@@ -646,7 +721,16 @@ export default function ReportsTableManager({
         throw new Error(errJson.error || "Gagal menyimpan perubahan laporan");
       }
 
-      const updatedReport: ReportItemWithUnit = await res.json();
+      const updatedReport: ReportItemWithUnit & {
+        photoUrl: string | null;
+        repairPhotoUrl: string | null;
+      } = await res.json();
+      setPhotoDetail({
+        id: updatedReport.id,
+        photoUrl: updatedReport.photoUrl,
+        repairPhotoUrl: updatedReport.repairPhotoUrl,
+        failed: false,
+      });
 
       if (trimmedTech) {
         persistTechnicianName(trimmedTech);
@@ -704,9 +788,17 @@ export default function ReportsTableManager({
     return true;
   });
 
+  const currentPhotos =
+    photoDetail && photoDetail.id === selectedReport?.id ? photoDetail : null;
   const activeRepairPhotoSrc =
     repairPhotoPreview ??
-    (removeRepairPhoto ? null : selectedReport?.repairPhotoUrl ?? null);
+    (removeRepairPhoto ? null : currentPhotos?.repairPhotoUrl ?? null);
+  const isRepairPhotoLoading = Boolean(
+    !activeRepairPhotoSrc &&
+      !removeRepairPhoto &&
+      selectedReport?.hasRepairPhoto &&
+      !currentPhotos
+  );
 
   return (
     <div className="space-y-4">
@@ -969,15 +1061,15 @@ export default function ReportsTableManager({
                         <span className="block text-slate-500">
                           {parseSubIssues(report.subIssues).join(", ")}
                         </span>
-                        {(report.photoUrl || report.repairPhotoUrl) && (
+                        {(report.hasPhoto || report.hasRepairPhoto) && (
                           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-                            {report.photoUrl && (
+                            {report.hasPhoto && (
                               <span className="inline-flex items-center gap-1.5 text-slate-500">
                                 <ImageIcon className="w-3.5 h-3.5" />
                                 <span>Foto kerusakan</span>
                               </span>
                             )}
-                            {report.repairPhotoUrl && (
+                            {report.hasRepairPhoto && (
                               <span className="inline-flex items-center gap-1.5 text-emerald-700">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>Foto perbaikan</span>
@@ -1184,18 +1276,36 @@ export default function ReportsTableManager({
               )}
 
               {/* Foto Bukti Kerusakan dari Penghuni */}
-              {selectedReport.photoUrl && (
+              {selectedReport.hasPhoto && (
                 <div>
                   <h4 className="text-ui font-medium text-slate-900 mb-2">
                     Foto kerusakan dari penghuni
                   </h4>
                   <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-950 dark:bg-slate-50 flex items-center justify-center">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={selectedReport.photoUrl}
-                      alt="Foto Bukti Kerusakan"
-                      className="max-h-72 w-auto object-contain"
-                    />
+                    {currentPhotos?.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={currentPhotos.photoUrl}
+                        alt="Foto Bukti Kerusakan"
+                        className="max-h-72 w-auto object-contain"
+                      />
+                    ) : currentPhotos?.failed ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhotoDetail(null);
+                          setPhotoReloadKey((k) => k + 1);
+                        }}
+                        className="w-full py-6 text-xs font-medium text-slate-600 bg-slate-50 underline cursor-pointer"
+                      >
+                        Foto gagal dimuat. Coba lagi
+                      </button>
+                    ) : (
+                      <span className="w-full py-6 flex items-center justify-center gap-2 text-xs text-slate-600 bg-slate-50">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Memuat foto...
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
@@ -1338,7 +1448,11 @@ export default function ReportsTableManager({
                         className="hidden"
                       />
 
-                      {activeRepairPhotoSrc ? (
+                      {isRepairPhotoLoading ? (
+                        <p className="py-4 text-center text-xs text-slate-500">
+                          Memuat foto hasil perbaikan...
+                        </p>
+                      ) : activeRepairPhotoSrc ? (
                         <div className="space-y-2">
                           <div className="border border-emerald-200 rounded-xl overflow-hidden bg-slate-950 dark:bg-slate-50 flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1402,7 +1516,7 @@ export default function ReportsTableManager({
                           </button>
 
                           {removeRepairPhoto &&
-                            selectedReport.repairPhotoUrl && (
+                            selectedReport.hasRepairPhoto && (
                               <div className="flex items-center justify-between p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
                                 <span>
                                   Foto hasil perbaikan akan dihapus saat catatan
@@ -1494,18 +1608,36 @@ export default function ReportsTableManager({
                         </p>
                       </div>
 
-                      {selectedReport.repairPhotoUrl && (
+                      {selectedReport.hasRepairPhoto && (
                         <div className="pt-3 border-t border-slate-200">
                           <p className="text-xs font-medium text-slate-500 mb-2">
                             Foto hasil perbaikan
                           </p>
                           <div className="border border-emerald-200 rounded-xl overflow-hidden bg-slate-950 dark:bg-slate-50 flex items-center justify-center">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={selectedReport.repairPhotoUrl}
-                              alt="Foto Hasil Perbaikan"
-                              className="max-h-64 w-auto object-contain"
-                            />
+                            {currentPhotos?.repairPhotoUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={currentPhotos.repairPhotoUrl}
+                                alt="Foto Hasil Perbaikan"
+                                className="max-h-64 w-auto object-contain"
+                              />
+                            ) : currentPhotos?.failed ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPhotoDetail(null);
+                                  setPhotoReloadKey((k) => k + 1);
+                                }}
+                                className="w-full py-6 text-xs font-medium text-slate-600 bg-slate-50 underline cursor-pointer"
+                              >
+                                Foto gagal dimuat. Coba lagi
+                              </button>
+                            ) : (
+                              <span className="w-full py-6 flex items-center justify-center gap-2 text-xs text-slate-600 bg-slate-50">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Memuat foto...
+                              </span>
+                            )}
                           </div>
                         </div>
                       )}
@@ -1516,6 +1648,41 @@ export default function ReportsTableManager({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Konfirmasi sebelum laporan dikunci sebagai Selesai */}
+      {isResolveConfirmOpen && selectedReport && (
+        <ConfirmDialog
+          title={`Tandai selesai Blok ${selectedReport.unit.blockCode}?`}
+          onClose={closeResolveConfirm}
+          actions={
+            <button
+              type="button"
+              onClick={() =>
+                void submitStageUpdate(
+                  ReportStatus.RESOLVED,
+                  "Perbaikan ditandai selesai dan data laporan telah dikunci."
+                )
+              }
+              className="px-4 py-2 text-ui font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+            >
+              Ya, tandai selesai
+            </button>
+          }
+        >
+          <p>
+            Teknisi: <strong>{technicianNameInput.trim()}</strong>
+          </p>
+          {activeRepairPhotoSrc && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={activeRepairPhotoSrc}
+              alt="Foto bukti yang akan disimpan"
+              className="max-h-40 mx-auto rounded-lg object-contain"
+            />
+          )}
+          <p>Setelah selesai, laporan tidak bisa diubah lagi.</p>
+        </ConfirmDialog>
       )}
     </div>
   );

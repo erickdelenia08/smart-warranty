@@ -16,6 +16,13 @@ import {
   Check,
 } from "lucide-react";
 import AddIotDeviceModal from "./AddIotDeviceModal";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+
+/** Data uji simulasi: WARNING (lembap & panas) dan DANGER (gas > 600 ppm) */
+const SIMULATION_PRESETS = {
+  WARNING: { temperature: 35.2, humidity: 84.5, lightLux: 260, gasLevel: 320 },
+  DANGER: { temperature: 30, humidity: 65, lightLux: 260, gasLevel: 700 },
+} as const;
 
 export interface IotDeviceItem {
   id: string;
@@ -106,6 +113,7 @@ export default function DeviceHeaderControls({
   const [isSimulating, setIsSimulating] = useState(false);
   const [simSuccessMsg, setSimSuccessMsg] = useState<string | null>(null);
   const [simErrorMsg, setSimErrorMsg] = useState<string | null>(null);
+  const [isSimConfirmOpen, setIsSimConfirmOpen] = useState(false);
 
   // Copy device key feedback state
   const [copiedDeviceId, setCopiedDeviceId] = useState<string | null>(null);
@@ -257,7 +265,10 @@ export default function DeviceHeaderControls({
     }
   };
 
-  const handleRunAnomalySimulation = async () => {
+  const handleRunAnomalySimulation = async (
+    level: keyof typeof SIMULATION_PRESETS
+  ) => {
+    setIsSimConfirmOpen(false);
     if (!selectedDevice) return;
 
     if (!selectedDevice.unitId) {
@@ -271,19 +282,13 @@ export default function DeviceHeaderControls({
       setSimSuccessMsg(null);
       setSimErrorMsg(null);
 
-      // Kirim payload anomali tinggi (Kelembapan 84.5%, Suhu 35.2°C, Gas 320 PPM)
       const res = await fetch("/api/iot/telemetry", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-device-key": selectedDevice.deviceKey,
         },
-        body: JSON.stringify({
-          temperature: 35.2,
-          humidity: 84.5,
-          lightLux: 260,
-          gasLevel: 320,
-        }),
+        body: JSON.stringify(SIMULATION_PRESETS[level]),
       });
 
       if (!res.ok) {
@@ -393,10 +398,10 @@ export default function DeviceHeaderControls({
 
           <button
             type="button"
-            onClick={handleRunAnomalySimulation}
+            onClick={() => setIsSimConfirmOpen(true)}
             disabled={isSimulating || !selectedDevice}
             className="inline-flex items-center gap-2 px-3 py-2 text-ui font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
-            title="Kirim data kelembapan tinggi untuk menguji peringatan"
+            title="Kirim data uji untuk menguji peringatan"
           >
             {isSimulating ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -435,6 +440,42 @@ export default function DeviceHeaderControls({
           <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
           <span>{simErrorMsg}</span>
         </div>
+      )}
+
+      {/* Konfirmasi Simulasi Anomali */}
+      {isSimConfirmOpen && selectedDevice && (
+        <ConfirmDialog
+          title="Kirim data uji?"
+          onClose={() => setIsSimConfirmOpen(false)}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => void handleRunAnomalySimulation("WARNING")}
+                className="px-3 py-2 text-ui font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg cursor-pointer"
+              >
+                Waspada (lembap)
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRunAnomalySimulation("DANGER")}
+                className="px-3 py-2 text-ui font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+              >
+                Bahaya (gas 700)
+              </button>
+            </>
+          }
+        >
+          <p>
+            Data uji disimpan sebagai pembacaan asli
+            {selectedDevice.unit ? ` Blok ${selectedDevice.unit.blockCode}` : ""},
+            dan penghuni bisa menerima notifikasi sungguhan.
+          </p>
+          <p>
+            Penghuni hanya diberi tahu jika tingkat bahaya naik. Staf hanya
+            diberi tahu untuk &quot;Bahaya&quot;, sekali dalam 5 menit.
+          </p>
+        </ConfirmDialog>
       )}
 
       {/* Modal Tambah Perangkat IoT Baru */}

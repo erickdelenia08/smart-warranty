@@ -4,6 +4,10 @@ import prisma from "./prisma";
 import { getDamageCategoryLabel, getWarrantyStatus } from "./constants";
 import { escapeHtml } from "./html";
 import {
+  buildStaffDangerPayload,
+  type StaffDangerAlertInput,
+} from "./staff-alert";
+import {
   DamageCategory,
   NotificationType,
   ReportStatus,
@@ -677,20 +681,12 @@ export async function notifyUnitReportStatusUpdate(
 }
 
 /**
- * Mengirim Web Push Notification ke seluruh perangkat staff (DEVELOPER/TEKNISI)
- * yang berlangganan notifikasi laporan baru.
+ * Mengirim Web Push ke seluruh perangkat staff (DEVELOPER/TEKNISI) yang berlangganan.
  * Menggunakan Promise.allSettled dan membersihkan otomatis endpoint 404/410.
  */
-export async function notifyStaffNewReport(report: {
-  id: string;
-  category: DamageCategory;
-  customCategory?: string | null;
-  subIssues: string;
-  unit: {
-    blockCode: string;
-    cluster: string;
-  };
-}): Promise<{ sent: number; failed: number; skipped?: boolean }> {
+async function sendStaffWebPush(
+  payload: WebPushPayload
+): Promise<{ sent: number; failed: number; skipped?: boolean }> {
   if (!configureVapid()) {
     console.warn(
       "[StaffWebPush] VAPID keys belum diatur di .env — pengiriman push staff dilewati."
@@ -703,20 +699,7 @@ export async function notifyStaffNewReport(report: {
     return { sent: 0, failed: 0 };
   }
 
-  const categoryLabel = getDamageCategoryLabel(
-    report.category,
-    report.customCategory
-  );
-  const title = `Laporan Baru • Blok ${report.unit.blockCode}`;
-  const body = `Keluhan ${categoryLabel} (${report.unit.cluster}) masuk dan perlu ditangani.`;
-
-  const serialized = JSON.stringify({
-    title,
-    body,
-    url: "/dashboard/reports?status=PENDING",
-    tag: `staff-new-report-${report.id}`,
-  });
-
+  const serialized = JSON.stringify(payload);
   let sent = 0;
   let failed = 0;
 
@@ -754,4 +737,35 @@ export async function notifyStaffNewReport(report: {
   );
 
   return { sent, failed };
+}
+
+/** Notifikasi staff saat penghuni mengirim laporan baru. */
+export async function notifyStaffNewReport(report: {
+  id: string;
+  category: DamageCategory;
+  customCategory?: string | null;
+  subIssues: string;
+  unit: {
+    blockCode: string;
+    cluster: string;
+  };
+}): Promise<{ sent: number; failed: number; skipped?: boolean }> {
+  const categoryLabel = getDamageCategoryLabel(
+    report.category,
+    report.customCategory
+  );
+
+  return sendStaffWebPush({
+    title: `Laporan Baru • Blok ${report.unit.blockCode}`,
+    body: `Keluhan ${categoryLabel} (${report.unit.cluster}) masuk dan perlu ditangani.`,
+    url: "/dashboard/reports?status=PENDING",
+    tag: `staff-new-report-${report.id}`,
+  });
+}
+
+/** Peringatan bahaya sensor (gas) ke staff. Tidak bergantung pada masa garansi. */
+export async function notifyStaffDangerAlert(
+  input: StaffDangerAlertInput
+): Promise<{ sent: number; failed: number; skipped?: boolean }> {
+  return sendStaffWebPush(buildStaffDangerPayload(input));
 }

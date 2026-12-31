@@ -5,7 +5,8 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
-import { getPlainLanguageSensorHint, getWarrantyStatus } from "@/lib/constants";
+import { getWarrantyStatus } from "@/lib/constants";
+import { getDashboardReportList } from "@/lib/report-list";
 import { generateUnitAiInsight } from "@/lib/ai";
 import { notifyStaffNewReport } from "@/lib/notifications";
 import {
@@ -14,6 +15,12 @@ import {
   enforceWarrantyAccess,
 } from "@/lib/unit-access";
 import { verifyImageMagicBytes } from "@/lib/upload-security";
+import {
+  REPORT_RATE_LIMIT,
+  REPORT_RATE_WINDOW_MS,
+  isReportRateLimited,
+  reportRateWindowStart,
+} from "@/lib/report-rate-limit";
 import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
 
 export const maxDuration = 60;
@@ -77,66 +84,7 @@ export async function GET(request: Request) {
       ];
     }
 
-    const reportsRaw = await prisma.damageReport.findMany({
-      where,
-      include: {
-        unit: {
-          select: {
-            id: true,
-            blockCode: true,
-            cluster: true,
-            houseType: true,
-            ownerName: true,
-            hasSensor: true,
-            devices: {
-              where: { isActive: true },
-              select: { id: true },
-            },
-            sensorLogs: {
-              orderBy: { createdAt: "desc" },
-              take: 1,
-              select: {
-                temperature: true,
-                humidity: true,
-                gasLevel: true,
-                alertLevel: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    const reports = reportsRaw.map((r) => {
-      const hasIot = r.unit.hasSensor || r.unit.devices.length > 0;
-      const latestSensor = r.unit.sensorLogs[0] ?? null;
-      return {
-        id: r.id,
-        unitId: r.unitId,
-        category: r.category,
-        customCategory: r.customCategory,
-        subIssues: r.subIssues,
-        description: r.description,
-        photoUrl: r.photoUrl,
-        repairPhotoUrl: r.repairPhotoUrl,
-        reporterWa: r.reporterWa,
-        serviceType: r.serviceType,
-        status: r.status,
-        technicianName: r.technicianName,
-        repairNote: r.repairNote,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-        sensorHint: getPlainLanguageSensorHint(latestSensor, hasIot),
-        unit: {
-          id: r.unit.id,
-          blockCode: r.unit.blockCode,
-          cluster: r.unit.cluster,
-          houseType: r.unit.houseType,
-          ownerName: r.unit.ownerName,
-        },
-      };
-    });
+    const reports = await getDashboardReportList(where);
 
     return NextResponse.json(reports, {
       headers: {
@@ -223,6 +171,25 @@ export async function POST(request: Request) {
         return NextResponse.json(
           { error: "Akses ditolak: Anda hanya dapat mengirim laporan untuk rumah Anda sendiri" },
           { status: 403 }
+        );
+      }
+
+      // Batas ringan anti-spam, dihitung dari database (aman di serverless)
+      const recentCount = await prisma.damageReport.count({
+        where: {
+          unitId: unit.id,
+          createdAt: { gte: reportRateWindowStart(new Date()) },
+        },
+      });
+      if (isReportRateLimited(recentCount)) {
+        return NextResponse.json(
+          {
+            error: `Maksimal ${REPORT_RATE_LIMIT} laporan per 10 menit untuk satu rumah. Silakan coba lagi beberapa saat.`,
+          },
+          {
+            status: 429,
+            headers: { "Retry-After": String(REPORT_RATE_WINDOW_MS / 1000) },
+          }
         );
       }
     }

@@ -3,7 +3,11 @@ import prisma from "@/lib/prisma";
 import { iotTelemetrySchema } from "@/lib/validations";
 import { evaluateSensorAlert, isAlertEscalation } from "@/lib/constants";
 import { generateUnitAiInsight } from "@/lib/ai";
-import { notifyUnitAnomalyAndRecommendation } from "@/lib/notifications";
+import {
+  notifyStaffDangerAlert,
+  notifyUnitAnomalyAndRecommendation,
+} from "@/lib/notifications";
+import { STAFF_DANGER_COOLDOWN_MS } from "@/lib/staff-alert";
 import { AlertLevel } from "@/generated/prisma/enums";
 
 // Memberi waktu cukup bagi pekerjaan after() (analisis AI, push, email)
@@ -86,6 +90,20 @@ export async function POST(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
+    // Cooldown peringatan staf dicek lewat database (aman di serverless):
+    // lewati jika unit ini sudah punya log DANGER dalam 5 menit terakhir.
+    const recentDangerLog =
+      alertLevel === AlertLevel.DANGER
+        ? await prisma.sensorLog.findFirst({
+            where: {
+              unitId,
+              alertLevel: AlertLevel.DANGER,
+              createdAt: { gte: new Date(now.getTime() - STAFF_DANGER_COOLDOWN_MS) },
+            },
+            select: { id: true },
+          })
+        : null;
+
     // 5. Simpan log sensor baru & update lastSeenAt perangkat
     const [sensorLog] = await prisma.$transaction([
       prisma.sensorLog.create({
@@ -105,6 +123,18 @@ export async function POST(request: Request) {
         data: { lastSeenAt: now },
       }),
     ]);
+
+    // Peringatan ke staf dikirim tanpa menunggu analisis AI
+    if (alertLevel === AlertLevel.DANGER && !recentDangerLog && device.unit) {
+      const { blockCode, cluster } = device.unit;
+      after(async () => {
+        try {
+          await notifyStaffDangerAlert({ unitId, blockCode, cluster, gasLevel });
+        } catch (err) {
+          console.error("[IoT Staff Danger Notify Error]:", err);
+        }
+      });
+    }
 
     // 6. Logika Lapis 2 (AI Hybrid Anomaly Escalation)
     // Picu analisis otomatis jika tingkat bahaya naik (termasuk WARNING → DANGER)
