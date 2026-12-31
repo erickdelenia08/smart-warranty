@@ -28,6 +28,7 @@ export type DamageReportMinAggregateOutputType = {
   id: string | null
   unitId: string | null
   category: $Enums.DamageCategory | null
+  customCategory: string | null
   subIssues: string | null
   description: string | null
   photoUrl: string | null
@@ -43,6 +44,7 @@ export type DamageReportMaxAggregateOutputType = {
   id: string | null
   unitId: string | null
   category: $Enums.DamageCategory | null
+  customCategory: string | null
   subIssues: string | null
   description: string | null
   photoUrl: string | null
@@ -58,6 +60,7 @@ export type DamageReportCountAggregateOutputType = {
   id: number
   unitId: number
   category: number
+  customCategory: number
   subIssues: number
   description: number
   photoUrl: number
@@ -75,6 +78,7 @@ export type DamageReportMinAggregateInputType = {
   id?: true
   unitId?: true
   category?: true
+  customCategory?: true
   subIssues?: true
   description?: true
   photoUrl?: true
@@ -90,6 +94,7 @@ export type DamageReportMaxAggregateInputType = {
   id?: true
   unitId?: true
   category?: true
+  customCategory?: true
   subIssues?: true
   description?: true
   photoUrl?: true
@@ -105,6 +110,7 @@ export type DamageReportCountAggregateInputType = {
   id?: true
   unitId?: true
   category?: true
+  customCategory?: true
   subIssues?: true
   description?: true
   photoUrl?: true
@@ -193,6 +199,7 @@ export type DamageReportGroupByOutputType = {
   id: string
   unitId: string
   category: $Enums.DamageCategory
+  customCategory: string | null
   subIssues: string
   description: string | null
   photoUrl: string | null
@@ -229,6 +236,7 @@ export type DamageReportWhereInput = {
   id?: Prisma.StringFilter<"DamageReport"> | string
   unitId?: Prisma.StringFilter<"DamageReport"> | string
   category?: Prisma.EnumDamageCategoryFilter<"DamageReport"> | $Enums.DamageCategory
+  customCategory?: Prisma.StringNullableFilter<"DamageReport"> | string | null
   subIssues?: Prisma.StringFilter<"DamageReport"> | string
   description?: Prisma.StringNullableFilter<"DamageReport"> | string | null
   photoUrl?: Prisma.StringNullableFilter<"DamageReport"> | string | null
@@ -245,6 +253,7 @@ export type DamageReportOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   unitId?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  customCategory?: Prisma.SortOrderInput | Prisma.SortOrder
   subIssues?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   photoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -255,7 +264,6 @@ export type DamageReportOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   unit?: Prisma.UnitOrderByWithRelationInput
-  _relevance?: Prisma.DamageReportOrderByRelevanceInput
 }
 
 export type DamageReportWhereUniqueInput = Prisma.AtLeast<{
@@ -265,6 +273,7 @@ export type DamageReportWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.DamageReportWhereInput | Prisma.DamageReportWhereInput[]
   unitId?: Prisma.StringFilter<"DamageReport"> | string
   category?: Prisma.EnumDamageCategoryFilter<"DamageReport"> | $Enums.DamageCategory
+  customCategory?: Prisma.StringNullableFilter<"DamageReport"> | string | null
   subIssues?: Prisma.StringFilter<"DamageReport"> | string
   description?: Prisma.StringNullableFilter<"DamageReport"> | string | null
   photoUrl?: Prisma.StringNullableFilter<"DamageReport"> | string | null
@@ -281,6 +290,7 @@ export type DamageReportOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   unitId?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  customCategory?: Prisma.SortOrderInput | Prisma.SortOrder
   subIssues?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   photoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -302,6 +312,7 @@ export type DamageReportScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"DamageReport"> | string
   unitId?: Prisma.StringWithAggregatesFilter<"DamageReport"> | string
   category?: Prisma.EnumDamageCategoryWithAggregatesFilter<"DamageReport"> | $Enums.DamageCategory
+  customCategory?: Prisma.StringNullableWithAggregatesFilter<"DamageReport"> | string | null
   subIssues?: Prisma.StringWithAggregatesFilter<"DamageReport"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"DamageReport"> | string | null
   photoUrl?: Prisma.StringNullableWithAggregatesFilter<"DamageReport"> | string | null
@@ -316,6 +327,7 @@ export type DamageReportScalarWhereWithAggregatesInput = {
 export type DamageReportCreateInput = {
   id?: string
   category: $Enums.DamageCategory
+  customCategory?: string | null
   subIssues: string
   description?: string | null
   photoUrl?: string | null
@@ -332,6 +344,7 @@ export type DamageReportUncheckedCreateInput = {
   id?: string
   unitId: string
   category: $Enums.DamageCategory
+  customCategory?: string | null
   subIssues: string
   description?: string | null
   photoUrl?: string | null
@@ -346,6 +359,7 @@ export type DamageReportUncheckedCreateInput = {
 export type DamageReportUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -362,6 +376,7 @@ export type DamageReportUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   unitId?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -377,6 +392,7 @@ export type DamageReportCreateManyInput = {
   id?: string
   unitId: string
   category: $Enums.DamageCategory
+  customCategory?: string | null
   subIssues: string
   description?: string | null
   photoUrl?: string | null
@@ -391,6 +407,7 @@ export type DamageReportCreateManyInput = {
 export type DamageReportUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -406,6 +423,7 @@ export type DamageReportUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   unitId?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -427,16 +445,11 @@ export type DamageReportOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type DamageReportOrderByRelevanceInput = {
-  fields: Prisma.DamageReportOrderByRelevanceFieldEnum | Prisma.DamageReportOrderByRelevanceFieldEnum[]
-  sort: Prisma.SortOrder
-  search: string
-}
-
 export type DamageReportCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   unitId?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  customCategory?: Prisma.SortOrder
   subIssues?: Prisma.SortOrder
   description?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
@@ -452,6 +465,7 @@ export type DamageReportMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   unitId?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  customCategory?: Prisma.SortOrder
   subIssues?: Prisma.SortOrder
   description?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
@@ -467,6 +481,7 @@ export type DamageReportMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   unitId?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  customCategory?: Prisma.SortOrder
   subIssues?: Prisma.SortOrder
   description?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
@@ -535,6 +550,7 @@ export type EnumReportStatusFieldUpdateOperationsInput = {
 export type DamageReportCreateWithoutUnitInput = {
   id?: string
   category: $Enums.DamageCategory
+  customCategory?: string | null
   subIssues: string
   description?: string | null
   photoUrl?: string | null
@@ -549,6 +565,7 @@ export type DamageReportCreateWithoutUnitInput = {
 export type DamageReportUncheckedCreateWithoutUnitInput = {
   id?: string
   category: $Enums.DamageCategory
+  customCategory?: string | null
   subIssues: string
   description?: string | null
   photoUrl?: string | null
@@ -593,6 +610,7 @@ export type DamageReportScalarWhereInput = {
   id?: Prisma.StringFilter<"DamageReport"> | string
   unitId?: Prisma.StringFilter<"DamageReport"> | string
   category?: Prisma.EnumDamageCategoryFilter<"DamageReport"> | $Enums.DamageCategory
+  customCategory?: Prisma.StringNullableFilter<"DamageReport"> | string | null
   subIssues?: Prisma.StringFilter<"DamageReport"> | string
   description?: Prisma.StringNullableFilter<"DamageReport"> | string | null
   photoUrl?: Prisma.StringNullableFilter<"DamageReport"> | string | null
@@ -607,6 +625,7 @@ export type DamageReportScalarWhereInput = {
 export type DamageReportCreateManyUnitInput = {
   id?: string
   category: $Enums.DamageCategory
+  customCategory?: string | null
   subIssues: string
   description?: string | null
   photoUrl?: string | null
@@ -621,6 +640,7 @@ export type DamageReportCreateManyUnitInput = {
 export type DamageReportUpdateWithoutUnitInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -635,6 +655,7 @@ export type DamageReportUpdateWithoutUnitInput = {
 export type DamageReportUncheckedUpdateWithoutUnitInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -649,6 +670,7 @@ export type DamageReportUncheckedUpdateWithoutUnitInput = {
 export type DamageReportUncheckedUpdateManyWithoutUnitInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.EnumDamageCategoryFieldUpdateOperationsInput | $Enums.DamageCategory
+  customCategory?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subIssues?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -666,6 +688,7 @@ export type DamageReportSelect<ExtArgs extends runtime.Types.Extensions.Internal
   id?: boolean
   unitId?: boolean
   category?: boolean
+  customCategory?: boolean
   subIssues?: boolean
   description?: boolean
   photoUrl?: boolean
@@ -678,12 +701,45 @@ export type DamageReportSelect<ExtArgs extends runtime.Types.Extensions.Internal
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["damageReport"]>
 
+export type DamageReportSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  unitId?: boolean
+  category?: boolean
+  customCategory?: boolean
+  subIssues?: boolean
+  description?: boolean
+  photoUrl?: boolean
+  reporterWa?: boolean
+  serviceType?: boolean
+  status?: boolean
+  repairNote?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["damageReport"]>
 
+export type DamageReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  unitId?: boolean
+  category?: boolean
+  customCategory?: boolean
+  subIssues?: boolean
+  description?: boolean
+  photoUrl?: boolean
+  reporterWa?: boolean
+  serviceType?: boolean
+  status?: boolean
+  repairNote?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["damageReport"]>
 
 export type DamageReportSelectScalar = {
   id?: boolean
   unitId?: boolean
   category?: boolean
+  customCategory?: boolean
   subIssues?: boolean
   description?: boolean
   photoUrl?: boolean
@@ -695,8 +751,14 @@ export type DamageReportSelectScalar = {
   updatedAt?: boolean
 }
 
-export type DamageReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "unitId" | "category" | "subIssues" | "description" | "photoUrl" | "reporterWa" | "serviceType" | "status" | "repairNote" | "createdAt" | "updatedAt", ExtArgs["result"]["damageReport"]>
+export type DamageReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "unitId" | "category" | "customCategory" | "subIssues" | "description" | "photoUrl" | "reporterWa" | "serviceType" | "status" | "repairNote" | "createdAt" | "updatedAt", ExtArgs["result"]["damageReport"]>
 export type DamageReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type DamageReportIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type DamageReportIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }
 
@@ -709,6 +771,7 @@ export type $DamageReportPayload<ExtArgs extends runtime.Types.Extensions.Intern
     id: string
     unitId: string
     category: $Enums.DamageCategory
+    customCategory: string | null
     subIssues: string
     description: string | null
     photoUrl: string | null
@@ -836,6 +899,30 @@ export interface DamageReportDelegate<ExtArgs extends runtime.Types.Extensions.I
   createMany<T extends DamageReportCreateManyArgs>(args?: Prisma.SelectSubset<T, DamageReportCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
+   * Create many DamageReports and returns the data saved in the database.
+   * @param {DamageReportCreateManyAndReturnArgs} args - Arguments to create many DamageReports.
+   * @example
+   * // Create many DamageReports
+   * const damageReport = await prisma.damageReport.createManyAndReturn({
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Create many DamageReports and only return the `id`
+   * const damageReportWithIdOnly = await prisma.damageReport.createManyAndReturn({
+   *   select: { id: true },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  createManyAndReturn<T extends DamageReportCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, DamageReportCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DamageReportPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+  /**
    * Delete a DamageReport.
    * @param {DamageReportDeleteArgs} args - Arguments to delete one DamageReport.
    * @example
@@ -898,6 +985,36 @@ export interface DamageReportDelegate<ExtArgs extends runtime.Types.Extensions.I
    * 
    */
   updateMany<T extends DamageReportUpdateManyArgs>(args: Prisma.SelectSubset<T, DamageReportUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
+
+  /**
+   * Update zero or more DamageReports and returns the data updated in the database.
+   * @param {DamageReportUpdateManyAndReturnArgs} args - Arguments to update many DamageReports.
+   * @example
+   * // Update many DamageReports
+   * const damageReport = await prisma.damageReport.updateManyAndReturn({
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Update zero or more DamageReports and only return the `id`
+   * const damageReportWithIdOnly = await prisma.damageReport.updateManyAndReturn({
+   *   select: { id: true },
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  updateManyAndReturn<T extends DamageReportUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, DamageReportUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DamageReportPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one DamageReport.
@@ -1091,6 +1208,7 @@ export interface DamageReportFieldRefs {
   readonly id: Prisma.FieldRef<"DamageReport", 'String'>
   readonly unitId: Prisma.FieldRef<"DamageReport", 'String'>
   readonly category: Prisma.FieldRef<"DamageReport", 'DamageCategory'>
+  readonly customCategory: Prisma.FieldRef<"DamageReport", 'String'>
   readonly subIssues: Prisma.FieldRef<"DamageReport", 'String'>
   readonly description: Prisma.FieldRef<"DamageReport", 'String'>
   readonly photoUrl: Prisma.FieldRef<"DamageReport", 'String'>
@@ -1338,6 +1456,29 @@ export type DamageReportCreateManyArgs<ExtArgs extends runtime.Types.Extensions.
 }
 
 /**
+ * DamageReport createManyAndReturn
+ */
+export type DamageReportCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DamageReport
+   */
+  select?: Prisma.DamageReportSelectCreateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the DamageReport
+   */
+  omit?: Prisma.DamageReportOmit<ExtArgs> | null
+  /**
+   * The data used to create many DamageReports.
+   */
+  data: Prisma.DamageReportCreateManyInput | Prisma.DamageReportCreateManyInput[]
+  skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DamageReportIncludeCreateManyAndReturn<ExtArgs> | null
+}
+
+/**
  * DamageReport update
  */
 export type DamageReportUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1379,6 +1520,36 @@ export type DamageReportUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many DamageReports to update.
    */
   limit?: number
+}
+
+/**
+ * DamageReport updateManyAndReturn
+ */
+export type DamageReportUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DamageReport
+   */
+  select?: Prisma.DamageReportSelectUpdateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the DamageReport
+   */
+  omit?: Prisma.DamageReportOmit<ExtArgs> | null
+  /**
+   * The data used to update DamageReports.
+   */
+  data: Prisma.XOR<Prisma.DamageReportUpdateManyMutationInput, Prisma.DamageReportUncheckedUpdateManyInput>
+  /**
+   * Filter which DamageReports to update
+   */
+  where?: Prisma.DamageReportWhereInput
+  /**
+   * Limit how many DamageReports to update.
+   */
+  limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DamageReportIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

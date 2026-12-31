@@ -2,10 +2,14 @@ import React from "react";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
-import { getWarrantyStatus } from "@/lib/constants";
-import UnitsTableManager, { UnitRowItem } from "@/components/dashboard/UnitsTableManager";
+import {
+  UNIT_ROW_INCLUDE,
+  UnitRowItem,
+  formatUnitRowItem,
+} from "@/lib/units";
+import UnitsTableManager from "@/components/dashboard/UnitsTableManager";
 
-// export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 
 export default async function DashboardUnitsPage() {
   const session = await auth();
@@ -15,53 +19,21 @@ export default async function DashboardUnitsPage() {
     redirect("/dashboard/reports");
   }
 
-  const rawUnits = await prisma.unit.findMany({
-    include: {
-      devices: {
-        select: {
-          id: true,
-          deviceCode: true,
-          mode: true,
-          isActive: true,
-          lastSeenAt: true,
-        },
-      },
-      _count: {
-        select: {
-          reports: true,
-          sensorLogs: true,
-        },
-      },
-    },
-    orderBy: { blockCode: "asc" },
-  });
+  const [rawUnits, standbyDevices] = await Promise.all([
+    prisma.unit.findMany({
+      include: UNIT_ROW_INCLUDE,
+      orderBy: { blockCode: "asc" },
+    }),
+    prisma.iotDevice.findMany({
+      where: { unitId: null, isActive: true },
+      select: { id: true, deviceCode: true, mode: true },
+      orderBy: { deviceCode: "asc" },
+    }),
+  ]);
 
-  const formattedUnits: UnitRowItem[] = rawUnits.map((u) => {
-    const warranty = getWarrantyStatus(u.bastDate, u.warrantyDays);
-    return {
-      id: u.id,
-      blockCode: u.blockCode,
-      cluster: u.cluster,
-      houseType: u.houseType,
-      ownerName: u.ownerName,
-      bastDate: u.bastDate.toISOString(),
-      warrantyDays: u.warrantyDays,
-      qrToken: u.qrToken,
-      warranty: {
-        isActive: warranty.isActive,
-        remainingDays: warranty.remainingDays,
-        expiredAt: warranty.expiredAt.toISOString(),
-      },
-      devices: u.devices.map((d) => ({
-        id: d.id,
-        deviceCode: d.deviceCode,
-        mode: d.mode,
-        isActive: d.isActive,
-        lastSeenAt: d.lastSeenAt ? d.lastSeenAt.toISOString() : null,
-      })),
-      _count: u._count,
-    };
-  });
+  const formattedUnits: UnitRowItem[] = rawUnits.map((u) =>
+    formatUnitRowItem(u)
+  );
 
   return (
     <div className="space-y-5">
@@ -74,7 +46,10 @@ export default async function DashboardUnitsPage() {
         </p>
       </div>
 
-      <UnitsTableManager initialUnits={formattedUnits} />
+      <UnitsTableManager
+        initialUnits={formattedUnits}
+        initialStandbyDevices={standbyDevices}
+      />
     </div>
   );
 }

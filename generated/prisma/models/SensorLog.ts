@@ -276,7 +276,6 @@ export type SensorLogOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   device?: Prisma.IotDeviceOrderByWithRelationInput
   unit?: Prisma.UnitOrderByWithRelationInput
-  _relevance?: Prisma.SensorLogOrderByRelevanceInput
 }
 
 export type SensorLogWhereUniqueInput = Prisma.AtLeast<{
@@ -418,12 +417,6 @@ export type SensorLogListRelationFilter = {
 
 export type SensorLogOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type SensorLogOrderByRelevanceInput = {
-  fields: Prisma.SensorLogOrderByRelevanceFieldEnum | Prisma.SensorLogOrderByRelevanceFieldEnum[]
-  sort: Prisma.SortOrder
-  search: string
 }
 
 export type SensorLogCountOrderByAggregateInput = {
@@ -787,7 +780,33 @@ export type SensorLogSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["sensorLog"]>
 
+export type SensorLogSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  deviceId?: boolean
+  unitId?: boolean
+  temperature?: boolean
+  humidity?: boolean
+  lightLux?: boolean
+  gasLevel?: boolean
+  alertLevel?: boolean
+  createdAt?: boolean
+  device?: boolean | Prisma.IotDeviceDefaultArgs<ExtArgs>
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["sensorLog"]>
 
+export type SensorLogSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  deviceId?: boolean
+  unitId?: boolean
+  temperature?: boolean
+  humidity?: boolean
+  lightLux?: boolean
+  gasLevel?: boolean
+  alertLevel?: boolean
+  createdAt?: boolean
+  device?: boolean | Prisma.IotDeviceDefaultArgs<ExtArgs>
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["sensorLog"]>
 
 export type SensorLogSelectScalar = {
   id?: boolean
@@ -803,6 +822,14 @@ export type SensorLogSelectScalar = {
 
 export type SensorLogOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "deviceId" | "unitId" | "temperature" | "humidity" | "lightLux" | "gasLevel" | "alertLevel" | "createdAt", ExtArgs["result"]["sensorLog"]>
 export type SensorLogInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  device?: boolean | Prisma.IotDeviceDefaultArgs<ExtArgs>
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type SensorLogIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  device?: boolean | Prisma.IotDeviceDefaultArgs<ExtArgs>
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type SensorLogIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   device?: boolean | Prisma.IotDeviceDefaultArgs<ExtArgs>
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }
@@ -941,6 +968,30 @@ export interface SensorLogDelegate<ExtArgs extends runtime.Types.Extensions.Inte
   createMany<T extends SensorLogCreateManyArgs>(args?: Prisma.SelectSubset<T, SensorLogCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
+   * Create many SensorLogs and returns the data saved in the database.
+   * @param {SensorLogCreateManyAndReturnArgs} args - Arguments to create many SensorLogs.
+   * @example
+   * // Create many SensorLogs
+   * const sensorLog = await prisma.sensorLog.createManyAndReturn({
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Create many SensorLogs and only return the `id`
+   * const sensorLogWithIdOnly = await prisma.sensorLog.createManyAndReturn({
+   *   select: { id: true },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  createManyAndReturn<T extends SensorLogCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, SensorLogCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SensorLogPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+  /**
    * Delete a SensorLog.
    * @param {SensorLogDeleteArgs} args - Arguments to delete one SensorLog.
    * @example
@@ -1003,6 +1054,36 @@ export interface SensorLogDelegate<ExtArgs extends runtime.Types.Extensions.Inte
    * 
    */
   updateMany<T extends SensorLogUpdateManyArgs>(args: Prisma.SelectSubset<T, SensorLogUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
+
+  /**
+   * Update zero or more SensorLogs and returns the data updated in the database.
+   * @param {SensorLogUpdateManyAndReturnArgs} args - Arguments to update many SensorLogs.
+   * @example
+   * // Update many SensorLogs
+   * const sensorLog = await prisma.sensorLog.updateManyAndReturn({
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Update zero or more SensorLogs and only return the `id`
+   * const sensorLogWithIdOnly = await prisma.sensorLog.updateManyAndReturn({
+   *   select: { id: true },
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  updateManyAndReturn<T extends SensorLogUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, SensorLogUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SensorLogPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one SensorLog.
@@ -1441,6 +1522,29 @@ export type SensorLogCreateManyArgs<ExtArgs extends runtime.Types.Extensions.Int
 }
 
 /**
+ * SensorLog createManyAndReturn
+ */
+export type SensorLogCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SensorLog
+   */
+  select?: Prisma.SensorLogSelectCreateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the SensorLog
+   */
+  omit?: Prisma.SensorLogOmit<ExtArgs> | null
+  /**
+   * The data used to create many SensorLogs.
+   */
+  data: Prisma.SensorLogCreateManyInput | Prisma.SensorLogCreateManyInput[]
+  skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SensorLogIncludeCreateManyAndReturn<ExtArgs> | null
+}
+
+/**
  * SensorLog update
  */
 export type SensorLogUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1482,6 +1586,36 @@ export type SensorLogUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Limit how many SensorLogs to update.
    */
   limit?: number
+}
+
+/**
+ * SensorLog updateManyAndReturn
+ */
+export type SensorLogUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SensorLog
+   */
+  select?: Prisma.SensorLogSelectUpdateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the SensorLog
+   */
+  omit?: Prisma.SensorLogOmit<ExtArgs> | null
+  /**
+   * The data used to update SensorLogs.
+   */
+  data: Prisma.XOR<Prisma.SensorLogUpdateManyMutationInput, Prisma.SensorLogUncheckedUpdateManyInput>
+  /**
+   * Filter which SensorLogs to update
+   */
+  where?: Prisma.SensorLogWhereInput
+  /**
+   * Limit how many SensorLogs to update.
+   */
+  limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SensorLogIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

@@ -1,9 +1,13 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { iotTelemetrySchema } from "@/lib/validations";
-import { evaluateSensorAlert } from "@/lib/constants";
+import { evaluateSensorAlert, isAlertEscalation } from "@/lib/constants";
 import { generateUnitAiInsight } from "@/lib/ai";
+import { notifyUnitAnomalyAndRecommendation } from "@/lib/notifications";
 import { AlertLevel } from "@/generated/prisma/enums";
+
+// Memberi waktu cukup bagi pekerjaan after() (analisis AI, push, email)
+export const maxDuration = 60;
 
 /**
  * POST /api/iot/telemetry
@@ -103,12 +107,8 @@ export async function POST(request: Request) {
     ]);
 
     // 6. Logika Lapis 2 (AI Hybrid Anomaly Escalation)
-    // Picu analisis otomatis jika status berubah dari NORMAL ke WARNING/DANGER
-    const isEscalation =
-      (!previousLog || previousLog.alertLevel === AlertLevel.NORMAL) &&
-      (alertLevel === AlertLevel.WARNING || alertLevel === AlertLevel.DANGER);
-
-    if (isEscalation) {
+    // Picu analisis otomatis jika tingkat bahaya naik (termasuk WARNING → DANGER)
+    if (isAlertEscalation(previousLog?.alertLevel, alertLevel)) {
       const cooldownSeconds = Number(process.env.AI_COOLDOWN_SECONDS || 60);
 
       // Cek AiRecommendation terakhir untuk unit ini
@@ -122,9 +122,31 @@ export async function POST(request: Request) {
         : Infinity;
 
       if (elapsedSeconds >= cooldownSeconds) {
-        // Trigger non-blocking AI insight
-        generateUnitAiInsight(unitId, "AUTO_ANOMALY").catch((err) => {
-          console.error("[IoT Background AI Trigger Error]:", err);
+        // after(): respons langsung dikirim, tetapi platform tetap menunggu tugas ini selesai
+        after(async () => {
+          try {
+            const aiRec = await generateUnitAiInsight(unitId, "AUTO_ANOMALY");
+            await notifyUnitAnomalyAndRecommendation(
+              unitId,
+              { temperature, humidity, lightLux, gasLevel, alertLevel },
+              aiRec
+            );
+          } catch (err) {
+            console.error("[IoT Background AI/Notify Trigger Error]:", err);
+          }
+        });
+      } else if (alertLevel === AlertLevel.DANGER && lastAiRec) {
+        // Tetap kirim notifikasi bahaya meski analisis AI sedang cooldown
+        after(async () => {
+          try {
+            await notifyUnitAnomalyAndRecommendation(
+              unitId,
+              { temperature, humidity, lightLux, gasLevel, alertLevel },
+              lastAiRec
+            );
+          } catch (err) {
+            console.error("[IoT Danger Notify Error]:", err);
+          }
         });
       }
     }

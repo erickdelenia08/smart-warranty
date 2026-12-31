@@ -402,7 +402,9 @@ export const ModelName = {
   IotDevice: 'IotDevice',
   DamageReport: 'DamageReport',
   SensorLog: 'SensorLog',
-  AiRecommendation: 'AiRecommendation'
+  AiRecommendation: 'AiRecommendation',
+  UnitDeviceAccess: 'UnitDeviceAccess',
+  UnitNotification: 'UnitNotification'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -418,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "unit" | "iotDevice" | "damageReport" | "sensorLog" | "aiRecommendation"
+    modelProps: "user" | "unit" | "iotDevice" | "damageReport" | "sensorLog" | "aiRecommendation" | "unitDeviceAccess" | "unitNotification"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -454,6 +456,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.UserCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        createManyAndReturn: {
+          args: Prisma.UserCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserPayload>[]
+        }
         delete: {
           args: Prisma.UserDeleteArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$UserPayload>
@@ -469,6 +475,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         updateMany: {
           args: Prisma.UserUpdateManyArgs<ExtArgs>
           result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserPayload>[]
         }
         upsert: {
           args: Prisma.UserUpsertArgs<ExtArgs>
@@ -520,6 +530,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.UnitCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        createManyAndReturn: {
+          args: Prisma.UnitCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitPayload>[]
+        }
         delete: {
           args: Prisma.UnitDeleteArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitPayload>
@@ -535,6 +549,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         updateMany: {
           args: Prisma.UnitUpdateManyArgs<ExtArgs>
           result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UnitUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitPayload>[]
         }
         upsert: {
           args: Prisma.UnitUpsertArgs<ExtArgs>
@@ -586,6 +604,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.IotDeviceCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        createManyAndReturn: {
+          args: Prisma.IotDeviceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IotDevicePayload>[]
+        }
         delete: {
           args: Prisma.IotDeviceDeleteArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$IotDevicePayload>
@@ -601,6 +623,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         updateMany: {
           args: Prisma.IotDeviceUpdateManyArgs<ExtArgs>
           result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IotDeviceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IotDevicePayload>[]
         }
         upsert: {
           args: Prisma.IotDeviceUpsertArgs<ExtArgs>
@@ -652,6 +678,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.DamageReportCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        createManyAndReturn: {
+          args: Prisma.DamageReportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DamageReportPayload>[]
+        }
         delete: {
           args: Prisma.DamageReportDeleteArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$DamageReportPayload>
@@ -667,6 +697,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         updateMany: {
           args: Prisma.DamageReportUpdateManyArgs<ExtArgs>
           result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DamageReportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DamageReportPayload>[]
         }
         upsert: {
           args: Prisma.DamageReportUpsertArgs<ExtArgs>
@@ -718,6 +752,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.SensorLogCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        createManyAndReturn: {
+          args: Prisma.SensorLogCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorLogPayload>[]
+        }
         delete: {
           args: Prisma.SensorLogDeleteArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorLogPayload>
@@ -733,6 +771,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         updateMany: {
           args: Prisma.SensorLogUpdateManyArgs<ExtArgs>
           result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SensorLogUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorLogPayload>[]
         }
         upsert: {
           args: Prisma.SensorLogUpsertArgs<ExtArgs>
@@ -784,6 +826,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.AiRecommendationCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        createManyAndReturn: {
+          args: Prisma.AiRecommendationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiRecommendationPayload>[]
+        }
         delete: {
           args: Prisma.AiRecommendationDeleteArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$AiRecommendationPayload>
@@ -800,6 +846,10 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
           args: Prisma.AiRecommendationUpdateManyArgs<ExtArgs>
           result: BatchPayload
         }
+        updateManyAndReturn: {
+          args: Prisma.AiRecommendationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiRecommendationPayload>[]
+        }
         upsert: {
           args: Prisma.AiRecommendationUpsertArgs<ExtArgs>
           result: runtime.Types.Utils.PayloadToResult<Prisma.$AiRecommendationPayload>
@@ -815,6 +865,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AiRecommendationCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AiRecommendationCountAggregateOutputType> | number
+        }
+      }
+    }
+    UnitDeviceAccess: {
+      payload: Prisma.$UnitDeviceAccessPayload<ExtArgs>
+      fields: Prisma.UnitDeviceAccessFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UnitDeviceAccessFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UnitDeviceAccessFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>
+        }
+        findFirst: {
+          args: Prisma.UnitDeviceAccessFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UnitDeviceAccessFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>
+        }
+        findMany: {
+          args: Prisma.UnitDeviceAccessFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>[]
+        }
+        create: {
+          args: Prisma.UnitDeviceAccessCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>
+        }
+        createMany: {
+          args: Prisma.UnitDeviceAccessCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UnitDeviceAccessCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>[]
+        }
+        delete: {
+          args: Prisma.UnitDeviceAccessDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>
+        }
+        update: {
+          args: Prisma.UnitDeviceAccessUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>
+        }
+        deleteMany: {
+          args: Prisma.UnitDeviceAccessDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UnitDeviceAccessUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UnitDeviceAccessUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>[]
+        }
+        upsert: {
+          args: Prisma.UnitDeviceAccessUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitDeviceAccessPayload>
+        }
+        aggregate: {
+          args: Prisma.UnitDeviceAccessAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUnitDeviceAccess>
+        }
+        groupBy: {
+          args: Prisma.UnitDeviceAccessGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UnitDeviceAccessGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UnitDeviceAccessCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UnitDeviceAccessCountAggregateOutputType> | number
+        }
+      }
+    }
+    UnitNotification: {
+      payload: Prisma.$UnitNotificationPayload<ExtArgs>
+      fields: Prisma.UnitNotificationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UnitNotificationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UnitNotificationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>
+        }
+        findFirst: {
+          args: Prisma.UnitNotificationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UnitNotificationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>
+        }
+        findMany: {
+          args: Prisma.UnitNotificationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>[]
+        }
+        create: {
+          args: Prisma.UnitNotificationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>
+        }
+        createMany: {
+          args: Prisma.UnitNotificationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UnitNotificationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>[]
+        }
+        delete: {
+          args: Prisma.UnitNotificationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>
+        }
+        update: {
+          args: Prisma.UnitNotificationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>
+        }
+        deleteMany: {
+          args: Prisma.UnitNotificationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UnitNotificationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UnitNotificationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>[]
+        }
+        upsert: {
+          args: Prisma.UnitNotificationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnitNotificationPayload>
+        }
+        aggregate: {
+          args: Prisma.UnitNotificationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUnitNotification>
+        }
+        groupBy: {
+          args: Prisma.UnitNotificationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UnitNotificationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UnitNotificationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UnitNotificationCountAggregateOutputType> | number
         }
       }
     }
@@ -876,6 +1074,8 @@ export const UnitScalarFieldEnum = {
   houseType: 'houseType',
   qrToken: 'qrToken',
   ownerName: 'ownerName',
+  notificationEmail: 'notificationEmail',
+  hasSensor: 'hasSensor',
   bastDate: 'bastDate',
   warrantyDays: 'warrantyDays',
   createdAt: 'createdAt',
@@ -904,6 +1104,7 @@ export const DamageReportScalarFieldEnum = {
   id: 'id',
   unitId: 'unitId',
   category: 'category',
+  customCategory: 'customCategory',
   subIssues: 'subIssues',
   description: 'description',
   photoUrl: 'photoUrl',
@@ -946,6 +1147,37 @@ export const AiRecommendationScalarFieldEnum = {
 export type AiRecommendationScalarFieldEnum = (typeof AiRecommendationScalarFieldEnum)[keyof typeof AiRecommendationScalarFieldEnum]
 
 
+export const UnitDeviceAccessScalarFieldEnum = {
+  id: 'id',
+  unitId: 'unitId',
+  deviceToken: 'deviceToken',
+  label: 'label',
+  email: 'email',
+  pushEndpoint: 'pushEndpoint',
+  pushP256dh: 'pushP256dh',
+  pushAuth: 'pushAuth',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UnitDeviceAccessScalarFieldEnum = (typeof UnitDeviceAccessScalarFieldEnum)[keyof typeof UnitDeviceAccessScalarFieldEnum]
+
+
+export const UnitNotificationScalarFieldEnum = {
+  id: 'id',
+  unitId: 'unitId',
+  type: 'type',
+  title: 'title',
+  body: 'body',
+  metaJson: 'metaJson',
+  isRead: 'isRead',
+  createdAt: 'createdAt'
+} as const
+
+export type UnitNotificationScalarFieldEnum = (typeof UnitNotificationScalarFieldEnum)[keyof typeof UnitNotificationScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -954,14 +1186,12 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
-export const UserOrderByRelevanceFieldEnum = {
-  id: 'id',
-  name: 'name',
-  email: 'email',
-  passwordHash: 'passwordHash'
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
 } as const
 
-export type UserOrderByRelevanceFieldEnum = (typeof UserOrderByRelevanceFieldEnum)[keyof typeof UserOrderByRelevanceFieldEnum]
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
 export const NullsOrder = {
@@ -970,61 +1200,6 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
-export const UnitOrderByRelevanceFieldEnum = {
-  id: 'id',
-  blockCode: 'blockCode',
-  cluster: 'cluster',
-  houseType: 'houseType',
-  qrToken: 'qrToken',
-  ownerName: 'ownerName'
-} as const
-
-export type UnitOrderByRelevanceFieldEnum = (typeof UnitOrderByRelevanceFieldEnum)[keyof typeof UnitOrderByRelevanceFieldEnum]
-
-
-export const IotDeviceOrderByRelevanceFieldEnum = {
-  id: 'id',
-  deviceCode: 'deviceCode',
-  deviceKey: 'deviceKey',
-  unitId: 'unitId'
-} as const
-
-export type IotDeviceOrderByRelevanceFieldEnum = (typeof IotDeviceOrderByRelevanceFieldEnum)[keyof typeof IotDeviceOrderByRelevanceFieldEnum]
-
-
-export const DamageReportOrderByRelevanceFieldEnum = {
-  id: 'id',
-  unitId: 'unitId',
-  subIssues: 'subIssues',
-  description: 'description',
-  photoUrl: 'photoUrl',
-  reporterWa: 'reporterWa',
-  repairNote: 'repairNote'
-} as const
-
-export type DamageReportOrderByRelevanceFieldEnum = (typeof DamageReportOrderByRelevanceFieldEnum)[keyof typeof DamageReportOrderByRelevanceFieldEnum]
-
-
-export const SensorLogOrderByRelevanceFieldEnum = {
-  id: 'id',
-  deviceId: 'deviceId',
-  unitId: 'unitId'
-} as const
-
-export type SensorLogOrderByRelevanceFieldEnum = (typeof SensorLogOrderByRelevanceFieldEnum)[keyof typeof SensorLogOrderByRelevanceFieldEnum]
-
-
-export const AiRecommendationOrderByRelevanceFieldEnum = {
-  id: 'id',
-  unitId: 'unitId',
-  residentAdvice: 'residentAdvice',
-  developerAdvice: 'developerAdvice',
-  triggerSource: 'triggerSource'
-} as const
-
-export type AiRecommendationOrderByRelevanceFieldEnum = (typeof AiRecommendationOrderByRelevanceFieldEnum)[keyof typeof AiRecommendationOrderByRelevanceFieldEnum]
 
 
 
@@ -1041,9 +1216,23 @@ export type StringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 
 
 
 /**
+ * Reference to a field of type 'String[]'
+ */
+export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'String[]'>
+    
+
+
+/**
  * Reference to a field of type 'Role'
  */
 export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role'>
+    
+
+
+/**
+ * Reference to a field of type 'Role[]'
+ */
+export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role[]'>
     
 
 
@@ -1055,16 +1244,9 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
 
 
 /**
- * Reference to a field of type 'Int'
+ * Reference to a field of type 'DateTime[]'
  */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'DeviceMode'
- */
-export type EnumDeviceModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DeviceMode'>
+export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 
@@ -1076,9 +1258,44 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DeviceMode'
+ */
+export type EnumDeviceModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DeviceMode'>
+    
+
+
+/**
+ * Reference to a field of type 'DeviceMode[]'
+ */
+export type ListEnumDeviceModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DeviceMode[]'>
+    
+
+
+/**
  * Reference to a field of type 'DamageCategory'
  */
 export type EnumDamageCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DamageCategory'>
+    
+
+
+/**
+ * Reference to a field of type 'DamageCategory[]'
+ */
+export type ListEnumDamageCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DamageCategory[]'>
     
 
 
@@ -1090,9 +1307,23 @@ export type EnumServiceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
 
 
 /**
+ * Reference to a field of type 'ServiceType[]'
+ */
+export type ListEnumServiceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ServiceType[]'>
+    
+
+
+/**
  * Reference to a field of type 'ReportStatus'
  */
 export type EnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ReportStatus[]'
+ */
+export type ListEnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus[]'>
     
 
 
@@ -1104,9 +1335,37 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
 
 
 /**
+ * Reference to a field of type 'Float[]'
+ */
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
  * Reference to a field of type 'AlertLevel'
  */
 export type EnumAlertLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AlertLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'AlertLevel[]'
+ */
+export type ListEnumAlertLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AlertLevel[]'>
+    
+
+
+/**
+ * Reference to a field of type 'NotificationType'
+ */
+export type EnumNotificationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NotificationType'>
+    
+
+
+/**
+ * Reference to a field of type 'NotificationType[]'
+ */
+export type ListEnumNotificationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NotificationType[]'>
     
 
 /**
@@ -1266,6 +1525,8 @@ export type GlobalOmitConfig = {
   damageReport?: Prisma.DamageReportOmit
   sensorLog?: Prisma.SensorLogOmit
   aiRecommendation?: Prisma.AiRecommendationOmit
+  unitDeviceAccess?: Prisma.UnitDeviceAccessOmit
+  unitNotification?: Prisma.UnitNotificationOmit
 }
 
 /* Types for Logging */

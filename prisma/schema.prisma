@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 enum Role {
@@ -19,6 +19,7 @@ enum DamageCategory {
   PLAFON
   JENDELA
   SANITASI
+  LAINNYA
 }
 
 enum ReportStatus {
@@ -44,6 +45,12 @@ enum AlertLevel {
   DANGER
 }
 
+enum NotificationType {
+  SENSOR_ANOMALY
+  AI_RECOMMENDATION
+  REPORT_UPDATE
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -58,16 +65,20 @@ model Unit {
   blockCode    String             @unique // Contoh: "A-01"
   cluster      String // Contoh: "Blok A" (safeguard Opsi 2)
   houseType    String // Contoh: "Tipe 36/72"
-  qrToken      String             @unique // Token acak untuk URL QR
-  ownerName    String?
-  bastDate     DateTime // Tanggal serah terima kunci
+  qrToken           String             @unique // Token acak untuk URL QR
+  ownerName         String?
+  notificationEmail String?
+  hasSensor         Boolean            @default(false)
+  bastDate          DateTime // Tanggal serah terima kunci
   warrantyDays Int                @default(100)
-  devices      IotDevice[]
-  reports      DamageReport[]
-  sensorLogs   SensorLog[]
-  aiInsights   AiRecommendation[]
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
+  devices        IotDevice[]
+  reports        DamageReport[]
+  sensorLogs     SensorLog[]
+  aiInsights     AiRecommendation[]
+  deviceAccesses UnitDeviceAccess[]
+  notifications  UnitNotification[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 }
 
 model IotDevice {
@@ -88,8 +99,9 @@ model DamageReport {
   id          String         @id @default(cuid())
   unitId      String
   unit        Unit           @relation(fields: [unitId], references: [id])
-  category    DamageCategory
-  subIssues   String // Disimpan sebagai comma-separated / JSON string
+  category       DamageCategory
+  customCategory String?
+  subIssues      String // Disimpan sebagai comma-separated / JSON string
   description String?        @db.Text
   photoUrl    String?
   reporterWa  String?
@@ -130,4 +142,36 @@ model AiRecommendation {
   createdAt       DateTime @default(now())
 
   @@index([unitId, createdAt])
+}
+
+model UnitDeviceAccess {
+  id           String   @id @default(cuid())
+  unitId       String
+  unit         Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  deviceToken  String   @unique
+  label        String?
+  email        String?
+  pushEndpoint String?  @db.Text
+  pushP256dh   String?  @db.Text
+  pushAuth     String?  @db.Text
+  lastSeenAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([unitId, createdAt])
+}
+
+model UnitNotification {
+  id        String           @id @default(cuid())
+  unitId    String
+  unit      Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String           @db.Text
+  metaJson  String?          @db.Text
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([unitId, createdAt])
+  @@index([unitId, isRead])
 }

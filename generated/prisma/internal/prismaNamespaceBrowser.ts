@@ -56,7 +56,9 @@ export const ModelName = {
   IotDevice: 'IotDevice',
   DamageReport: 'DamageReport',
   SensorLog: 'SensorLog',
-  AiRecommendation: 'AiRecommendation'
+  AiRecommendation: 'AiRecommendation',
+  UnitDeviceAccess: 'UnitDeviceAccess',
+  UnitNotification: 'UnitNotification'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -94,6 +96,8 @@ export const UnitScalarFieldEnum = {
   houseType: 'houseType',
   qrToken: 'qrToken',
   ownerName: 'ownerName',
+  notificationEmail: 'notificationEmail',
+  hasSensor: 'hasSensor',
   bastDate: 'bastDate',
   warrantyDays: 'warrantyDays',
   createdAt: 'createdAt',
@@ -122,6 +126,7 @@ export const DamageReportScalarFieldEnum = {
   id: 'id',
   unitId: 'unitId',
   category: 'category',
+  customCategory: 'customCategory',
   subIssues: 'subIssues',
   description: 'description',
   photoUrl: 'photoUrl',
@@ -164,6 +169,37 @@ export const AiRecommendationScalarFieldEnum = {
 export type AiRecommendationScalarFieldEnum = (typeof AiRecommendationScalarFieldEnum)[keyof typeof AiRecommendationScalarFieldEnum]
 
 
+export const UnitDeviceAccessScalarFieldEnum = {
+  id: 'id',
+  unitId: 'unitId',
+  deviceToken: 'deviceToken',
+  label: 'label',
+  email: 'email',
+  pushEndpoint: 'pushEndpoint',
+  pushP256dh: 'pushP256dh',
+  pushAuth: 'pushAuth',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UnitDeviceAccessScalarFieldEnum = (typeof UnitDeviceAccessScalarFieldEnum)[keyof typeof UnitDeviceAccessScalarFieldEnum]
+
+
+export const UnitNotificationScalarFieldEnum = {
+  id: 'id',
+  unitId: 'unitId',
+  type: 'type',
+  title: 'title',
+  body: 'body',
+  metaJson: 'metaJson',
+  isRead: 'isRead',
+  createdAt: 'createdAt'
+} as const
+
+export type UnitNotificationScalarFieldEnum = (typeof UnitNotificationScalarFieldEnum)[keyof typeof UnitNotificationScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -172,14 +208,12 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
-export const UserOrderByRelevanceFieldEnum = {
-  id: 'id',
-  name: 'name',
-  email: 'email',
-  passwordHash: 'passwordHash'
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
 } as const
 
-export type UserOrderByRelevanceFieldEnum = (typeof UserOrderByRelevanceFieldEnum)[keyof typeof UserOrderByRelevanceFieldEnum]
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
 export const NullsOrder = {
@@ -188,59 +222,4 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
-
-
-export const UnitOrderByRelevanceFieldEnum = {
-  id: 'id',
-  blockCode: 'blockCode',
-  cluster: 'cluster',
-  houseType: 'houseType',
-  qrToken: 'qrToken',
-  ownerName: 'ownerName'
-} as const
-
-export type UnitOrderByRelevanceFieldEnum = (typeof UnitOrderByRelevanceFieldEnum)[keyof typeof UnitOrderByRelevanceFieldEnum]
-
-
-export const IotDeviceOrderByRelevanceFieldEnum = {
-  id: 'id',
-  deviceCode: 'deviceCode',
-  deviceKey: 'deviceKey',
-  unitId: 'unitId'
-} as const
-
-export type IotDeviceOrderByRelevanceFieldEnum = (typeof IotDeviceOrderByRelevanceFieldEnum)[keyof typeof IotDeviceOrderByRelevanceFieldEnum]
-
-
-export const DamageReportOrderByRelevanceFieldEnum = {
-  id: 'id',
-  unitId: 'unitId',
-  subIssues: 'subIssues',
-  description: 'description',
-  photoUrl: 'photoUrl',
-  reporterWa: 'reporterWa',
-  repairNote: 'repairNote'
-} as const
-
-export type DamageReportOrderByRelevanceFieldEnum = (typeof DamageReportOrderByRelevanceFieldEnum)[keyof typeof DamageReportOrderByRelevanceFieldEnum]
-
-
-export const SensorLogOrderByRelevanceFieldEnum = {
-  id: 'id',
-  deviceId: 'deviceId',
-  unitId: 'unitId'
-} as const
-
-export type SensorLogOrderByRelevanceFieldEnum = (typeof SensorLogOrderByRelevanceFieldEnum)[keyof typeof SensorLogOrderByRelevanceFieldEnum]
-
-
-export const AiRecommendationOrderByRelevanceFieldEnum = {
-  id: 'id',
-  unitId: 'unitId',
-  residentAdvice: 'residentAdvice',
-  developerAdvice: 'developerAdvice',
-  triggerSource: 'triggerSource'
-} as const
-
-export type AiRecommendationOrderByRelevanceFieldEnum = (typeof AiRecommendationOrderByRelevanceFieldEnum)[keyof typeof AiRecommendationOrderByRelevanceFieldEnum]
 

@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import prisma from "@/lib/prisma";
+import { auth } from "@/auth";
 import { getWarrantyStatus } from "@/lib/constants";
+import { NO_STORE_HEADERS } from "@/lib/units";
+import {
+  DEVICE_TOKEN_COOKIE,
+  MAX_DEVICES_PER_UNIT,
+} from "@/lib/unit-access";
 
 export async function GET(
   _request: Request,
@@ -12,7 +19,7 @@ export async function GET(
     if (!token) {
       return NextResponse.json(
         { error: "Token QR wajib disertakan" },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -44,44 +51,95 @@ export async function GET(
         reports: {
           orderBy: { createdAt: "desc" },
         },
+        notifications: {
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        },
+        _count: {
+          select: {
+            deviceAccesses: true,
+          },
+        },
       },
     });
 
     if (!unit) {
       return NextResponse.json(
-        { error: "Unit properti tidak ditemukan" },
-        { status: 404 }
+        {
+          error:
+            "Unit properti tidak ditemukan atau hak akses QR telah dicabut",
+        },
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
 
+    // Isolasi akses: hanya Staff login atau perangkat penghuni terdaftar pada unit ini yang boleh membaca data unit
+    const session = await auth();
+    const isStaff =
+      session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    if (!isStaff) {
+      const cookieStore = await cookies();
+      const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
+      const authorizedDevice = deviceToken
+        ? await prisma.unitDeviceAccess.findFirst({
+            where: { unitId: unit.id, deviceToken },
+            select: { id: true },
+          })
+        : null;
+
+      if (!authorizedDevice) {
+        return NextResponse.json(
+          {
+            error:
+              "Akses ditolak: Anda hanya dapat mengakses data rumah Anda sendiri",
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
     const warranty = getWarrantyStatus(unit.bastDate, unit.warrantyDays);
-    const hasActiveDevice = unit.devices.length > 0;
+    const hasActiveDevice = unit.hasSensor || unit.devices.length > 0;
     const latestSensorLog = unit.sensorLogs[0] || null;
     const latestAiInsight = unit.aiInsights[0] || null;
+    const unreadNotificationCount = unit.notifications.filter(
+      (n) => !n.isRead
+    ).length;
 
-    return NextResponse.json({
-      unit: {
-        id: unit.id,
-        blockCode: unit.blockCode,
-        cluster: unit.cluster,
-        houseType: unit.houseType,
-        ownerName: unit.ownerName,
-        bastDate: unit.bastDate,
-        warrantyDays: unit.warrantyDays,
-        qrToken: unit.qrToken,
+    return NextResponse.json(
+      {
+        unit: {
+          id: unit.id,
+          blockCode: unit.blockCode,
+          cluster: unit.cluster,
+          houseType: unit.houseType,
+          ownerName: unit.ownerName,
+          notificationEmail: unit.notificationEmail,
+          bastDate: unit.bastDate,
+          warrantyDays: unit.warrantyDays,
+          qrToken: unit.qrToken,
+        },
+        warranty,
+        hasActiveDevice,
+        activeDevices: unit.devices,
+        latestSensorLog,
+        latestAiInsight,
+        reports: unit.reports,
+        notifications: unit.notifications,
+        unreadNotificationCount,
+        accessSummary: {
+          activeCount: unit._count.deviceAccesses,
+          maxDevices: MAX_DEVICES_PER_UNIT,
+        },
       },
-      warranty,
-      hasActiveDevice,
-      activeDevices: unit.devices,
-      latestSensorLog,
-      latestAiInsight,
-      reports: unit.reports,
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("[API Public Unit Error]:", error);
     return NextResponse.json(
       { error: "Gagal mengambil data unit" },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

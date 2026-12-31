@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import path from "path";
 import fs from "fs/promises";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { getWarrantyStatus } from "@/lib/constants";
+import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
 import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
 
 // MIME type foto yang diizinkan & batas ukuran (2 MB)
@@ -58,6 +60,7 @@ export async function GET(request: Request) {
     if (search) {
       where.OR = [
         { unit: { blockCode: { contains: search } } },
+        { customCategory: { contains: search } },
         { description: { contains: search } },
         { subIssues: { contains: search } },
         { reporterWa: { contains: search } },
@@ -93,6 +96,7 @@ export async function POST(request: Request) {
 
     const qrToken = formData.get("qrToken") as string | null;
     const categoryRaw = formData.get("category") as string | null;
+    const customCategoryRaw = (formData.get("customCategory") as string | null)?.trim() || null;
     const subIssuesRaw = formData.get("subIssues") as string | null;
     const description = (formData.get("description") as string | null)?.trim() || null;
     const reporterWa = (formData.get("reporterWa") as string | null)?.trim() || null;
@@ -117,6 +121,29 @@ export async function POST(request: Request) {
       );
     }
 
+    // Isolasi akses: hanya Staff login atau perangkat penghuni terdaftar pada unit ini yang boleh mengirim laporan
+    const session = await auth();
+    const isStaff =
+      session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    if (!isStaff) {
+      const cookieStore = await cookies();
+      const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
+      const authorizedDevice = deviceToken
+        ? await prisma.unitDeviceAccess.findFirst({
+            where: { unitId: unit.id, deviceToken },
+            select: { id: true },
+          })
+        : null;
+
+      if (!authorizedDevice) {
+        return NextResponse.json(
+          { error: "Akses ditolak: Anda hanya dapat mengirim laporan untuk rumah Anda sendiri" },
+          { status: 403 }
+        );
+      }
+    }
+
     // 2. Validasi Kategori
     if (!categoryRaw || !Object.values(DamageCategory).includes(categoryRaw as DamageCategory)) {
       return NextResponse.json(
@@ -125,6 +152,17 @@ export async function POST(request: Request) {
       );
     }
     const category = categoryRaw as DamageCategory;
+
+    if (category === DamageCategory.LAINNYA && (!customCategoryRaw || customCategoryRaw.length < 2)) {
+      return NextResponse.json(
+        { error: "Tuliskan nama area/jenis kerusakan sendiri (minimal 2 karakter)" },
+        { status: 400 }
+      );
+    }
+    const customCategory =
+      category === DamageCategory.LAINNYA
+        ? customCategoryRaw!.slice(0, 80)
+        : null;
 
     // 3. Validasi Gejala (subIssues)
     if (!subIssuesRaw || subIssuesRaw.trim().length === 0) {
@@ -155,16 +193,25 @@ export async function POST(request: Request) {
         );
       }
 
-      const uploadDir = path.join(process.cwd(), "public", "uploads");
-      await fs.mkdir(uploadDir, { recursive: true });
-
-      const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
-      const filePath = path.join(uploadDir, uniqueFilename);
-
       const arrayBuffer = await photoFile.arrayBuffer();
-      await fs.writeFile(filePath, Buffer.from(arrayBuffer));
+      const buffer = Buffer.from(arrayBuffer);
 
-      photoUrl = `/uploads/${uniqueFilename}`;
+      // Di Vercel serverless filesystem bersifat read-only, simpan sebagai Data URL (foto sudah dikompres di client)
+      if (process.env.VERCEL === "1") {
+        photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+      } else {
+        try {
+          const uploadDir = path.join(process.cwd(), "public", "uploads");
+          await fs.mkdir(uploadDir, { recursive: true });
+
+          const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
+          const filePath = path.join(uploadDir, uniqueFilename);
+          await fs.writeFile(filePath, buffer);
+          photoUrl = `/uploads/${uniqueFilename}`;
+        } catch {
+          photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+        }
+      }
     }
 
     // 5. Hitung serviceType otomatis (WARRANTY jika garansi aktif, HOME_CARE jika habis)
@@ -178,6 +225,7 @@ export async function POST(request: Request) {
       data: {
         unitId: unit.id,
         category,
+        customCategory,
         subIssues,
         description,
         photoUrl,

@@ -41,6 +41,8 @@ export type UnitMinAggregateOutputType = {
   houseType: string | null
   qrToken: string | null
   ownerName: string | null
+  notificationEmail: string | null
+  hasSensor: boolean | null
   bastDate: Date | null
   warrantyDays: number | null
   createdAt: Date | null
@@ -54,6 +56,8 @@ export type UnitMaxAggregateOutputType = {
   houseType: string | null
   qrToken: string | null
   ownerName: string | null
+  notificationEmail: string | null
+  hasSensor: boolean | null
   bastDate: Date | null
   warrantyDays: number | null
   createdAt: Date | null
@@ -67,6 +71,8 @@ export type UnitCountAggregateOutputType = {
   houseType: number
   qrToken: number
   ownerName: number
+  notificationEmail: number
+  hasSensor: number
   bastDate: number
   warrantyDays: number
   createdAt: number
@@ -90,6 +96,8 @@ export type UnitMinAggregateInputType = {
   houseType?: true
   qrToken?: true
   ownerName?: true
+  notificationEmail?: true
+  hasSensor?: true
   bastDate?: true
   warrantyDays?: true
   createdAt?: true
@@ -103,6 +111,8 @@ export type UnitMaxAggregateInputType = {
   houseType?: true
   qrToken?: true
   ownerName?: true
+  notificationEmail?: true
+  hasSensor?: true
   bastDate?: true
   warrantyDays?: true
   createdAt?: true
@@ -116,6 +126,8 @@ export type UnitCountAggregateInputType = {
   houseType?: true
   qrToken?: true
   ownerName?: true
+  notificationEmail?: true
+  hasSensor?: true
   bastDate?: true
   warrantyDays?: true
   createdAt?: true
@@ -216,6 +228,8 @@ export type UnitGroupByOutputType = {
   houseType: string
   qrToken: string
   ownerName: string | null
+  notificationEmail: string | null
+  hasSensor: boolean
   bastDate: Date
   warrantyDays: number
   createdAt: Date
@@ -252,6 +266,8 @@ export type UnitWhereInput = {
   houseType?: Prisma.StringFilter<"Unit"> | string
   qrToken?: Prisma.StringFilter<"Unit"> | string
   ownerName?: Prisma.StringNullableFilter<"Unit"> | string | null
+  notificationEmail?: Prisma.StringNullableFilter<"Unit"> | string | null
+  hasSensor?: Prisma.BoolFilter<"Unit"> | boolean
   bastDate?: Prisma.DateTimeFilter<"Unit"> | Date | string
   warrantyDays?: Prisma.IntFilter<"Unit"> | number
   createdAt?: Prisma.DateTimeFilter<"Unit"> | Date | string
@@ -260,6 +276,8 @@ export type UnitWhereInput = {
   reports?: Prisma.DamageReportListRelationFilter
   sensorLogs?: Prisma.SensorLogListRelationFilter
   aiInsights?: Prisma.AiRecommendationListRelationFilter
+  deviceAccesses?: Prisma.UnitDeviceAccessListRelationFilter
+  notifications?: Prisma.UnitNotificationListRelationFilter
 }
 
 export type UnitOrderByWithRelationInput = {
@@ -269,6 +287,8 @@ export type UnitOrderByWithRelationInput = {
   houseType?: Prisma.SortOrder
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrderInput | Prisma.SortOrder
+  notificationEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -277,7 +297,8 @@ export type UnitOrderByWithRelationInput = {
   reports?: Prisma.DamageReportOrderByRelationAggregateInput
   sensorLogs?: Prisma.SensorLogOrderByRelationAggregateInput
   aiInsights?: Prisma.AiRecommendationOrderByRelationAggregateInput
-  _relevance?: Prisma.UnitOrderByRelevanceInput
+  deviceAccesses?: Prisma.UnitDeviceAccessOrderByRelationAggregateInput
+  notifications?: Prisma.UnitNotificationOrderByRelationAggregateInput
 }
 
 export type UnitWhereUniqueInput = Prisma.AtLeast<{
@@ -290,6 +311,8 @@ export type UnitWhereUniqueInput = Prisma.AtLeast<{
   cluster?: Prisma.StringFilter<"Unit"> | string
   houseType?: Prisma.StringFilter<"Unit"> | string
   ownerName?: Prisma.StringNullableFilter<"Unit"> | string | null
+  notificationEmail?: Prisma.StringNullableFilter<"Unit"> | string | null
+  hasSensor?: Prisma.BoolFilter<"Unit"> | boolean
   bastDate?: Prisma.DateTimeFilter<"Unit"> | Date | string
   warrantyDays?: Prisma.IntFilter<"Unit"> | number
   createdAt?: Prisma.DateTimeFilter<"Unit"> | Date | string
@@ -298,6 +321,8 @@ export type UnitWhereUniqueInput = Prisma.AtLeast<{
   reports?: Prisma.DamageReportListRelationFilter
   sensorLogs?: Prisma.SensorLogListRelationFilter
   aiInsights?: Prisma.AiRecommendationListRelationFilter
+  deviceAccesses?: Prisma.UnitDeviceAccessListRelationFilter
+  notifications?: Prisma.UnitNotificationListRelationFilter
 }, "id" | "blockCode" | "qrToken">
 
 export type UnitOrderByWithAggregationInput = {
@@ -307,6 +332,8 @@ export type UnitOrderByWithAggregationInput = {
   houseType?: Prisma.SortOrder
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrderInput | Prisma.SortOrder
+  notificationEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -328,6 +355,8 @@ export type UnitScalarWhereWithAggregatesInput = {
   houseType?: Prisma.StringWithAggregatesFilter<"Unit"> | string
   qrToken?: Prisma.StringWithAggregatesFilter<"Unit"> | string
   ownerName?: Prisma.StringNullableWithAggregatesFilter<"Unit"> | string | null
+  notificationEmail?: Prisma.StringNullableWithAggregatesFilter<"Unit"> | string | null
+  hasSensor?: Prisma.BoolWithAggregatesFilter<"Unit"> | boolean
   bastDate?: Prisma.DateTimeWithAggregatesFilter<"Unit"> | Date | string
   warrantyDays?: Prisma.IntWithAggregatesFilter<"Unit"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Unit"> | Date | string
@@ -341,6 +370,8 @@ export type UnitCreateInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -349,6 +380,8 @@ export type UnitCreateInput = {
   reports?: Prisma.DamageReportCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationCreateNestedManyWithoutUnitInput
 }
 
 export type UnitUncheckedCreateInput = {
@@ -358,6 +391,8 @@ export type UnitUncheckedCreateInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -366,6 +401,8 @@ export type UnitUncheckedCreateInput = {
   reports?: Prisma.DamageReportUncheckedCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogUncheckedCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationUncheckedCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationUncheckedCreateNestedManyWithoutUnitInput
 }
 
 export type UnitUpdateInput = {
@@ -375,6 +412,8 @@ export type UnitUpdateInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -383,6 +422,8 @@ export type UnitUpdateInput = {
   reports?: Prisma.DamageReportUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitUncheckedUpdateInput = {
@@ -392,6 +433,8 @@ export type UnitUncheckedUpdateInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -400,6 +443,8 @@ export type UnitUncheckedUpdateInput = {
   reports?: Prisma.DamageReportUncheckedUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUncheckedUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUncheckedUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUncheckedUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitCreateManyInput = {
@@ -409,6 +454,8 @@ export type UnitCreateManyInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -422,6 +469,8 @@ export type UnitUpdateManyMutationInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -435,16 +484,12 @@ export type UnitUncheckedUpdateManyInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-}
-
-export type UnitOrderByRelevanceInput = {
-  fields: Prisma.UnitOrderByRelevanceFieldEnum | Prisma.UnitOrderByRelevanceFieldEnum[]
-  sort: Prisma.SortOrder
-  search: string
 }
 
 export type UnitCountOrderByAggregateInput = {
@@ -454,6 +499,8 @@ export type UnitCountOrderByAggregateInput = {
   houseType?: Prisma.SortOrder
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrder
+  notificationEmail?: Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -471,6 +518,8 @@ export type UnitMaxOrderByAggregateInput = {
   houseType?: Prisma.SortOrder
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrder
+  notificationEmail?: Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -484,6 +533,8 @@ export type UnitMinOrderByAggregateInput = {
   houseType?: Prisma.SortOrder
   qrToken?: Prisma.SortOrder
   ownerName?: Prisma.SortOrder
+  notificationEmail?: Prisma.SortOrder
+  hasSensor?: Prisma.SortOrder
   bastDate?: Prisma.SortOrder
   warrantyDays?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -506,6 +557,10 @@ export type UnitScalarRelationFilter = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -574,6 +629,34 @@ export type UnitUpdateOneRequiredWithoutAiInsightsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UnitUpdateToOneWithWhereWithoutAiInsightsInput, Prisma.UnitUpdateWithoutAiInsightsInput>, Prisma.UnitUncheckedUpdateWithoutAiInsightsInput>
 }
 
+export type UnitCreateNestedOneWithoutDeviceAccessesInput = {
+  create?: Prisma.XOR<Prisma.UnitCreateWithoutDeviceAccessesInput, Prisma.UnitUncheckedCreateWithoutDeviceAccessesInput>
+  connectOrCreate?: Prisma.UnitCreateOrConnectWithoutDeviceAccessesInput
+  connect?: Prisma.UnitWhereUniqueInput
+}
+
+export type UnitUpdateOneRequiredWithoutDeviceAccessesNestedInput = {
+  create?: Prisma.XOR<Prisma.UnitCreateWithoutDeviceAccessesInput, Prisma.UnitUncheckedCreateWithoutDeviceAccessesInput>
+  connectOrCreate?: Prisma.UnitCreateOrConnectWithoutDeviceAccessesInput
+  upsert?: Prisma.UnitUpsertWithoutDeviceAccessesInput
+  connect?: Prisma.UnitWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UnitUpdateToOneWithWhereWithoutDeviceAccessesInput, Prisma.UnitUpdateWithoutDeviceAccessesInput>, Prisma.UnitUncheckedUpdateWithoutDeviceAccessesInput>
+}
+
+export type UnitCreateNestedOneWithoutNotificationsInput = {
+  create?: Prisma.XOR<Prisma.UnitCreateWithoutNotificationsInput, Prisma.UnitUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.UnitCreateOrConnectWithoutNotificationsInput
+  connect?: Prisma.UnitWhereUniqueInput
+}
+
+export type UnitUpdateOneRequiredWithoutNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UnitCreateWithoutNotificationsInput, Prisma.UnitUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.UnitCreateOrConnectWithoutNotificationsInput
+  upsert?: Prisma.UnitUpsertWithoutNotificationsInput
+  connect?: Prisma.UnitWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UnitUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UnitUpdateWithoutNotificationsInput>, Prisma.UnitUncheckedUpdateWithoutNotificationsInput>
+}
+
 export type UnitCreateWithoutDevicesInput = {
   id?: string
   blockCode: string
@@ -581,6 +664,8 @@ export type UnitCreateWithoutDevicesInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -588,6 +673,8 @@ export type UnitCreateWithoutDevicesInput = {
   reports?: Prisma.DamageReportCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationCreateNestedManyWithoutUnitInput
 }
 
 export type UnitUncheckedCreateWithoutDevicesInput = {
@@ -597,6 +684,8 @@ export type UnitUncheckedCreateWithoutDevicesInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -604,6 +693,8 @@ export type UnitUncheckedCreateWithoutDevicesInput = {
   reports?: Prisma.DamageReportUncheckedCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogUncheckedCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationUncheckedCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationUncheckedCreateNestedManyWithoutUnitInput
 }
 
 export type UnitCreateOrConnectWithoutDevicesInput = {
@@ -629,6 +720,8 @@ export type UnitUpdateWithoutDevicesInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -636,6 +729,8 @@ export type UnitUpdateWithoutDevicesInput = {
   reports?: Prisma.DamageReportUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitUncheckedUpdateWithoutDevicesInput = {
@@ -645,6 +740,8 @@ export type UnitUncheckedUpdateWithoutDevicesInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -652,6 +749,8 @@ export type UnitUncheckedUpdateWithoutDevicesInput = {
   reports?: Prisma.DamageReportUncheckedUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUncheckedUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUncheckedUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUncheckedUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitCreateWithoutReportsInput = {
@@ -661,6 +760,8 @@ export type UnitCreateWithoutReportsInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -668,6 +769,8 @@ export type UnitCreateWithoutReportsInput = {
   devices?: Prisma.IotDeviceCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationCreateNestedManyWithoutUnitInput
 }
 
 export type UnitUncheckedCreateWithoutReportsInput = {
@@ -677,6 +780,8 @@ export type UnitUncheckedCreateWithoutReportsInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -684,6 +789,8 @@ export type UnitUncheckedCreateWithoutReportsInput = {
   devices?: Prisma.IotDeviceUncheckedCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogUncheckedCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationUncheckedCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationUncheckedCreateNestedManyWithoutUnitInput
 }
 
 export type UnitCreateOrConnectWithoutReportsInput = {
@@ -709,6 +816,8 @@ export type UnitUpdateWithoutReportsInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -716,6 +825,8 @@ export type UnitUpdateWithoutReportsInput = {
   devices?: Prisma.IotDeviceUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitUncheckedUpdateWithoutReportsInput = {
@@ -725,6 +836,8 @@ export type UnitUncheckedUpdateWithoutReportsInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -732,6 +845,8 @@ export type UnitUncheckedUpdateWithoutReportsInput = {
   devices?: Prisma.IotDeviceUncheckedUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUncheckedUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUncheckedUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUncheckedUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitCreateWithoutSensorLogsInput = {
@@ -741,6 +856,8 @@ export type UnitCreateWithoutSensorLogsInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -748,6 +865,8 @@ export type UnitCreateWithoutSensorLogsInput = {
   devices?: Prisma.IotDeviceCreateNestedManyWithoutUnitInput
   reports?: Prisma.DamageReportCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationCreateNestedManyWithoutUnitInput
 }
 
 export type UnitUncheckedCreateWithoutSensorLogsInput = {
@@ -757,6 +876,8 @@ export type UnitUncheckedCreateWithoutSensorLogsInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -764,6 +885,8 @@ export type UnitUncheckedCreateWithoutSensorLogsInput = {
   devices?: Prisma.IotDeviceUncheckedCreateNestedManyWithoutUnitInput
   reports?: Prisma.DamageReportUncheckedCreateNestedManyWithoutUnitInput
   aiInsights?: Prisma.AiRecommendationUncheckedCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationUncheckedCreateNestedManyWithoutUnitInput
 }
 
 export type UnitCreateOrConnectWithoutSensorLogsInput = {
@@ -789,6 +912,8 @@ export type UnitUpdateWithoutSensorLogsInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -796,6 +921,8 @@ export type UnitUpdateWithoutSensorLogsInput = {
   devices?: Prisma.IotDeviceUpdateManyWithoutUnitNestedInput
   reports?: Prisma.DamageReportUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitUncheckedUpdateWithoutSensorLogsInput = {
@@ -805,6 +932,8 @@ export type UnitUncheckedUpdateWithoutSensorLogsInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -812,6 +941,8 @@ export type UnitUncheckedUpdateWithoutSensorLogsInput = {
   devices?: Prisma.IotDeviceUncheckedUpdateManyWithoutUnitNestedInput
   reports?: Prisma.DamageReportUncheckedUpdateManyWithoutUnitNestedInput
   aiInsights?: Prisma.AiRecommendationUncheckedUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUncheckedUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitCreateWithoutAiInsightsInput = {
@@ -821,6 +952,8 @@ export type UnitCreateWithoutAiInsightsInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -828,6 +961,8 @@ export type UnitCreateWithoutAiInsightsInput = {
   devices?: Prisma.IotDeviceCreateNestedManyWithoutUnitInput
   reports?: Prisma.DamageReportCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationCreateNestedManyWithoutUnitInput
 }
 
 export type UnitUncheckedCreateWithoutAiInsightsInput = {
@@ -837,6 +972,8 @@ export type UnitUncheckedCreateWithoutAiInsightsInput = {
   houseType: string
   qrToken: string
   ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
   bastDate: Date | string
   warrantyDays?: number
   createdAt?: Date | string
@@ -844,6 +981,8 @@ export type UnitUncheckedCreateWithoutAiInsightsInput = {
   devices?: Prisma.IotDeviceUncheckedCreateNestedManyWithoutUnitInput
   reports?: Prisma.DamageReportUncheckedCreateNestedManyWithoutUnitInput
   sensorLogs?: Prisma.SensorLogUncheckedCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationUncheckedCreateNestedManyWithoutUnitInput
 }
 
 export type UnitCreateOrConnectWithoutAiInsightsInput = {
@@ -869,6 +1008,8 @@ export type UnitUpdateWithoutAiInsightsInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -876,6 +1017,8 @@ export type UnitUpdateWithoutAiInsightsInput = {
   devices?: Prisma.IotDeviceUpdateManyWithoutUnitNestedInput
   reports?: Prisma.DamageReportUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUpdateManyWithoutUnitNestedInput
 }
 
 export type UnitUncheckedUpdateWithoutAiInsightsInput = {
@@ -885,6 +1028,8 @@ export type UnitUncheckedUpdateWithoutAiInsightsInput = {
   houseType?: Prisma.StringFieldUpdateOperationsInput | string
   qrToken?: Prisma.StringFieldUpdateOperationsInput | string
   ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -892,6 +1037,200 @@ export type UnitUncheckedUpdateWithoutAiInsightsInput = {
   devices?: Prisma.IotDeviceUncheckedUpdateManyWithoutUnitNestedInput
   reports?: Prisma.DamageReportUncheckedUpdateManyWithoutUnitNestedInput
   sensorLogs?: Prisma.SensorLogUncheckedUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUncheckedUpdateManyWithoutUnitNestedInput
+}
+
+export type UnitCreateWithoutDeviceAccessesInput = {
+  id?: string
+  blockCode: string
+  cluster: string
+  houseType: string
+  qrToken: string
+  ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
+  bastDate: Date | string
+  warrantyDays?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  devices?: Prisma.IotDeviceCreateNestedManyWithoutUnitInput
+  reports?: Prisma.DamageReportCreateNestedManyWithoutUnitInput
+  sensorLogs?: Prisma.SensorLogCreateNestedManyWithoutUnitInput
+  aiInsights?: Prisma.AiRecommendationCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationCreateNestedManyWithoutUnitInput
+}
+
+export type UnitUncheckedCreateWithoutDeviceAccessesInput = {
+  id?: string
+  blockCode: string
+  cluster: string
+  houseType: string
+  qrToken: string
+  ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
+  bastDate: Date | string
+  warrantyDays?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  devices?: Prisma.IotDeviceUncheckedCreateNestedManyWithoutUnitInput
+  reports?: Prisma.DamageReportUncheckedCreateNestedManyWithoutUnitInput
+  sensorLogs?: Prisma.SensorLogUncheckedCreateNestedManyWithoutUnitInput
+  aiInsights?: Prisma.AiRecommendationUncheckedCreateNestedManyWithoutUnitInput
+  notifications?: Prisma.UnitNotificationUncheckedCreateNestedManyWithoutUnitInput
+}
+
+export type UnitCreateOrConnectWithoutDeviceAccessesInput = {
+  where: Prisma.UnitWhereUniqueInput
+  create: Prisma.XOR<Prisma.UnitCreateWithoutDeviceAccessesInput, Prisma.UnitUncheckedCreateWithoutDeviceAccessesInput>
+}
+
+export type UnitUpsertWithoutDeviceAccessesInput = {
+  update: Prisma.XOR<Prisma.UnitUpdateWithoutDeviceAccessesInput, Prisma.UnitUncheckedUpdateWithoutDeviceAccessesInput>
+  create: Prisma.XOR<Prisma.UnitCreateWithoutDeviceAccessesInput, Prisma.UnitUncheckedCreateWithoutDeviceAccessesInput>
+  where?: Prisma.UnitWhereInput
+}
+
+export type UnitUpdateToOneWithWhereWithoutDeviceAccessesInput = {
+  where?: Prisma.UnitWhereInput
+  data: Prisma.XOR<Prisma.UnitUpdateWithoutDeviceAccessesInput, Prisma.UnitUncheckedUpdateWithoutDeviceAccessesInput>
+}
+
+export type UnitUpdateWithoutDeviceAccessesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  blockCode?: Prisma.StringFieldUpdateOperationsInput | string
+  cluster?: Prisma.StringFieldUpdateOperationsInput | string
+  houseType?: Prisma.StringFieldUpdateOperationsInput | string
+  qrToken?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  devices?: Prisma.IotDeviceUpdateManyWithoutUnitNestedInput
+  reports?: Prisma.DamageReportUpdateManyWithoutUnitNestedInput
+  sensorLogs?: Prisma.SensorLogUpdateManyWithoutUnitNestedInput
+  aiInsights?: Prisma.AiRecommendationUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUpdateManyWithoutUnitNestedInput
+}
+
+export type UnitUncheckedUpdateWithoutDeviceAccessesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  blockCode?: Prisma.StringFieldUpdateOperationsInput | string
+  cluster?: Prisma.StringFieldUpdateOperationsInput | string
+  houseType?: Prisma.StringFieldUpdateOperationsInput | string
+  qrToken?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  devices?: Prisma.IotDeviceUncheckedUpdateManyWithoutUnitNestedInput
+  reports?: Prisma.DamageReportUncheckedUpdateManyWithoutUnitNestedInput
+  sensorLogs?: Prisma.SensorLogUncheckedUpdateManyWithoutUnitNestedInput
+  aiInsights?: Prisma.AiRecommendationUncheckedUpdateManyWithoutUnitNestedInput
+  notifications?: Prisma.UnitNotificationUncheckedUpdateManyWithoutUnitNestedInput
+}
+
+export type UnitCreateWithoutNotificationsInput = {
+  id?: string
+  blockCode: string
+  cluster: string
+  houseType: string
+  qrToken: string
+  ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
+  bastDate: Date | string
+  warrantyDays?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  devices?: Prisma.IotDeviceCreateNestedManyWithoutUnitInput
+  reports?: Prisma.DamageReportCreateNestedManyWithoutUnitInput
+  sensorLogs?: Prisma.SensorLogCreateNestedManyWithoutUnitInput
+  aiInsights?: Prisma.AiRecommendationCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessCreateNestedManyWithoutUnitInput
+}
+
+export type UnitUncheckedCreateWithoutNotificationsInput = {
+  id?: string
+  blockCode: string
+  cluster: string
+  houseType: string
+  qrToken: string
+  ownerName?: string | null
+  notificationEmail?: string | null
+  hasSensor?: boolean
+  bastDate: Date | string
+  warrantyDays?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  devices?: Prisma.IotDeviceUncheckedCreateNestedManyWithoutUnitInput
+  reports?: Prisma.DamageReportUncheckedCreateNestedManyWithoutUnitInput
+  sensorLogs?: Prisma.SensorLogUncheckedCreateNestedManyWithoutUnitInput
+  aiInsights?: Prisma.AiRecommendationUncheckedCreateNestedManyWithoutUnitInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedCreateNestedManyWithoutUnitInput
+}
+
+export type UnitCreateOrConnectWithoutNotificationsInput = {
+  where: Prisma.UnitWhereUniqueInput
+  create: Prisma.XOR<Prisma.UnitCreateWithoutNotificationsInput, Prisma.UnitUncheckedCreateWithoutNotificationsInput>
+}
+
+export type UnitUpsertWithoutNotificationsInput = {
+  update: Prisma.XOR<Prisma.UnitUpdateWithoutNotificationsInput, Prisma.UnitUncheckedUpdateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.UnitCreateWithoutNotificationsInput, Prisma.UnitUncheckedCreateWithoutNotificationsInput>
+  where?: Prisma.UnitWhereInput
+}
+
+export type UnitUpdateToOneWithWhereWithoutNotificationsInput = {
+  where?: Prisma.UnitWhereInput
+  data: Prisma.XOR<Prisma.UnitUpdateWithoutNotificationsInput, Prisma.UnitUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type UnitUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  blockCode?: Prisma.StringFieldUpdateOperationsInput | string
+  cluster?: Prisma.StringFieldUpdateOperationsInput | string
+  houseType?: Prisma.StringFieldUpdateOperationsInput | string
+  qrToken?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  devices?: Prisma.IotDeviceUpdateManyWithoutUnitNestedInput
+  reports?: Prisma.DamageReportUpdateManyWithoutUnitNestedInput
+  sensorLogs?: Prisma.SensorLogUpdateManyWithoutUnitNestedInput
+  aiInsights?: Prisma.AiRecommendationUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUpdateManyWithoutUnitNestedInput
+}
+
+export type UnitUncheckedUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  blockCode?: Prisma.StringFieldUpdateOperationsInput | string
+  cluster?: Prisma.StringFieldUpdateOperationsInput | string
+  houseType?: Prisma.StringFieldUpdateOperationsInput | string
+  qrToken?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notificationEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hasSensor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  bastDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  warrantyDays?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  devices?: Prisma.IotDeviceUncheckedUpdateManyWithoutUnitNestedInput
+  reports?: Prisma.DamageReportUncheckedUpdateManyWithoutUnitNestedInput
+  sensorLogs?: Prisma.SensorLogUncheckedUpdateManyWithoutUnitNestedInput
+  aiInsights?: Prisma.AiRecommendationUncheckedUpdateManyWithoutUnitNestedInput
+  deviceAccesses?: Prisma.UnitDeviceAccessUncheckedUpdateManyWithoutUnitNestedInput
 }
 
 
@@ -904,6 +1243,8 @@ export type UnitCountOutputType = {
   reports: number
   sensorLogs: number
   aiInsights: number
+  deviceAccesses: number
+  notifications: number
 }
 
 export type UnitCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -911,6 +1252,8 @@ export type UnitCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   reports?: boolean | UnitCountOutputTypeCountReportsArgs
   sensorLogs?: boolean | UnitCountOutputTypeCountSensorLogsArgs
   aiInsights?: boolean | UnitCountOutputTypeCountAiInsightsArgs
+  deviceAccesses?: boolean | UnitCountOutputTypeCountDeviceAccessesArgs
+  notifications?: boolean | UnitCountOutputTypeCountNotificationsArgs
 }
 
 /**
@@ -951,6 +1294,20 @@ export type UnitCountOutputTypeCountAiInsightsArgs<ExtArgs extends runtime.Types
   where?: Prisma.AiRecommendationWhereInput
 }
 
+/**
+ * UnitCountOutputType without action
+ */
+export type UnitCountOutputTypeCountDeviceAccessesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UnitDeviceAccessWhereInput
+}
+
+/**
+ * UnitCountOutputType without action
+ */
+export type UnitCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UnitNotificationWhereInput
+}
+
 
 export type UnitSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -959,6 +1316,8 @@ export type UnitSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   houseType?: boolean
   qrToken?: boolean
   ownerName?: boolean
+  notificationEmail?: boolean
+  hasSensor?: boolean
   bastDate?: boolean
   warrantyDays?: boolean
   createdAt?: boolean
@@ -967,10 +1326,40 @@ export type UnitSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   reports?: boolean | Prisma.Unit$reportsArgs<ExtArgs>
   sensorLogs?: boolean | Prisma.Unit$sensorLogsArgs<ExtArgs>
   aiInsights?: boolean | Prisma.Unit$aiInsightsArgs<ExtArgs>
+  deviceAccesses?: boolean | Prisma.Unit$deviceAccessesArgs<ExtArgs>
+  notifications?: boolean | Prisma.Unit$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UnitCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["unit"]>
 
+export type UnitSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  blockCode?: boolean
+  cluster?: boolean
+  houseType?: boolean
+  qrToken?: boolean
+  ownerName?: boolean
+  notificationEmail?: boolean
+  hasSensor?: boolean
+  bastDate?: boolean
+  warrantyDays?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+}, ExtArgs["result"]["unit"]>
 
+export type UnitSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  blockCode?: boolean
+  cluster?: boolean
+  houseType?: boolean
+  qrToken?: boolean
+  ownerName?: boolean
+  notificationEmail?: boolean
+  hasSensor?: boolean
+  bastDate?: boolean
+  warrantyDays?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+}, ExtArgs["result"]["unit"]>
 
 export type UnitSelectScalar = {
   id?: boolean
@@ -979,20 +1368,26 @@ export type UnitSelectScalar = {
   houseType?: boolean
   qrToken?: boolean
   ownerName?: boolean
+  notificationEmail?: boolean
+  hasSensor?: boolean
   bastDate?: boolean
   warrantyDays?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "blockCode" | "cluster" | "houseType" | "qrToken" | "ownerName" | "bastDate" | "warrantyDays" | "createdAt" | "updatedAt", ExtArgs["result"]["unit"]>
+export type UnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "blockCode" | "cluster" | "houseType" | "qrToken" | "ownerName" | "notificationEmail" | "hasSensor" | "bastDate" | "warrantyDays" | "createdAt" | "updatedAt", ExtArgs["result"]["unit"]>
 export type UnitInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   devices?: boolean | Prisma.Unit$devicesArgs<ExtArgs>
   reports?: boolean | Prisma.Unit$reportsArgs<ExtArgs>
   sensorLogs?: boolean | Prisma.Unit$sensorLogsArgs<ExtArgs>
   aiInsights?: boolean | Prisma.Unit$aiInsightsArgs<ExtArgs>
+  deviceAccesses?: boolean | Prisma.Unit$deviceAccessesArgs<ExtArgs>
+  notifications?: boolean | Prisma.Unit$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UnitCountOutputTypeDefaultArgs<ExtArgs>
 }
+export type UnitIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type UnitIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $UnitPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Unit"
@@ -1001,6 +1396,8 @@ export type $UnitPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     reports: Prisma.$DamageReportPayload<ExtArgs>[]
     sensorLogs: Prisma.$SensorLogPayload<ExtArgs>[]
     aiInsights: Prisma.$AiRecommendationPayload<ExtArgs>[]
+    deviceAccesses: Prisma.$UnitDeviceAccessPayload<ExtArgs>[]
+    notifications: Prisma.$UnitNotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1009,6 +1406,8 @@ export type $UnitPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     houseType: string
     qrToken: string
     ownerName: string | null
+    notificationEmail: string | null
+    hasSensor: boolean
     bastDate: Date
     warrantyDays: number
     createdAt: Date
@@ -1131,6 +1530,30 @@ export interface UnitDelegate<ExtArgs extends runtime.Types.Extensions.InternalA
   createMany<T extends UnitCreateManyArgs>(args?: Prisma.SelectSubset<T, UnitCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
+   * Create many Units and returns the data saved in the database.
+   * @param {UnitCreateManyAndReturnArgs} args - Arguments to create many Units.
+   * @example
+   * // Create many Units
+   * const unit = await prisma.unit.createManyAndReturn({
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Create many Units and only return the `id`
+   * const unitWithIdOnly = await prisma.unit.createManyAndReturn({
+   *   select: { id: true },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  createManyAndReturn<T extends UnitCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, UnitCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+  /**
    * Delete a Unit.
    * @param {UnitDeleteArgs} args - Arguments to delete one Unit.
    * @example
@@ -1193,6 +1616,36 @@ export interface UnitDelegate<ExtArgs extends runtime.Types.Extensions.InternalA
    * 
    */
   updateMany<T extends UnitUpdateManyArgs>(args: Prisma.SelectSubset<T, UnitUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
+
+  /**
+   * Update zero or more Units and returns the data updated in the database.
+   * @param {UnitUpdateManyAndReturnArgs} args - Arguments to update many Units.
+   * @example
+   * // Update many Units
+   * const unit = await prisma.unit.updateManyAndReturn({
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Update zero or more Units and only return the `id`
+   * const unitWithIdOnly = await prisma.unit.updateManyAndReturn({
+   *   select: { id: true },
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  updateManyAndReturn<T extends UnitUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, UnitUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one Unit.
@@ -1357,6 +1810,8 @@ export interface Prisma__UnitClient<T, Null = never, ExtArgs extends runtime.Typ
   reports<T extends Prisma.Unit$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Unit$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DamageReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sensorLogs<T extends Prisma.Unit$sensorLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Unit$sensorLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SensorLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   aiInsights<T extends Prisma.Unit$aiInsightsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Unit$aiInsightsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AiRecommendationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  deviceAccesses<T extends Prisma.Unit$deviceAccessesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Unit$deviceAccessesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UnitDeviceAccessPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notifications<T extends Prisma.Unit$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Unit$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UnitNotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1392,6 +1847,8 @@ export interface UnitFieldRefs {
   readonly houseType: Prisma.FieldRef<"Unit", 'String'>
   readonly qrToken: Prisma.FieldRef<"Unit", 'String'>
   readonly ownerName: Prisma.FieldRef<"Unit", 'String'>
+  readonly notificationEmail: Prisma.FieldRef<"Unit", 'String'>
+  readonly hasSensor: Prisma.FieldRef<"Unit", 'Boolean'>
   readonly bastDate: Prisma.FieldRef<"Unit", 'DateTime'>
   readonly warrantyDays: Prisma.FieldRef<"Unit", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Unit", 'DateTime'>
@@ -1634,6 +2091,25 @@ export type UnitCreateManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
 }
 
 /**
+ * Unit createManyAndReturn
+ */
+export type UnitCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Unit
+   */
+  select?: Prisma.UnitSelectCreateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the Unit
+   */
+  omit?: Prisma.UnitOmit<ExtArgs> | null
+  /**
+   * The data used to create many Units.
+   */
+  data: Prisma.UnitCreateManyInput | Prisma.UnitCreateManyInput[]
+  skipDuplicates?: boolean
+}
+
+/**
  * Unit update
  */
 export type UnitUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1663,6 +2139,32 @@ export type UnitUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
  * Unit updateMany
  */
 export type UnitUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * The data used to update Units.
+   */
+  data: Prisma.XOR<Prisma.UnitUpdateManyMutationInput, Prisma.UnitUncheckedUpdateManyInput>
+  /**
+   * Filter which Units to update
+   */
+  where?: Prisma.UnitWhereInput
+  /**
+   * Limit how many Units to update.
+   */
+  limit?: number
+}
+
+/**
+ * Unit updateManyAndReturn
+ */
+export type UnitUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Unit
+   */
+  select?: Prisma.UnitSelectUpdateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the Unit
+   */
+  omit?: Prisma.UnitOmit<ExtArgs> | null
   /**
    * The data used to update Units.
    */
@@ -1837,6 +2339,54 @@ export type Unit$aiInsightsArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.AiRecommendationScalarFieldEnum | Prisma.AiRecommendationScalarFieldEnum[]
+}
+
+/**
+ * Unit.deviceAccesses
+ */
+export type Unit$deviceAccessesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UnitDeviceAccess
+   */
+  select?: Prisma.UnitDeviceAccessSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UnitDeviceAccess
+   */
+  omit?: Prisma.UnitDeviceAccessOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UnitDeviceAccessInclude<ExtArgs> | null
+  where?: Prisma.UnitDeviceAccessWhereInput
+  orderBy?: Prisma.UnitDeviceAccessOrderByWithRelationInput | Prisma.UnitDeviceAccessOrderByWithRelationInput[]
+  cursor?: Prisma.UnitDeviceAccessWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UnitDeviceAccessScalarFieldEnum | Prisma.UnitDeviceAccessScalarFieldEnum[]
+}
+
+/**
+ * Unit.notifications
+ */
+export type Unit$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UnitNotification
+   */
+  select?: Prisma.UnitNotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UnitNotification
+   */
+  omit?: Prisma.UnitNotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UnitNotificationInclude<ExtArgs> | null
+  where?: Prisma.UnitNotificationWhereInput
+  orderBy?: Prisma.UnitNotificationOrderByWithRelationInput | Prisma.UnitNotificationOrderByWithRelationInput[]
+  cursor?: Prisma.UnitNotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UnitNotificationScalarFieldEnum | Prisma.UnitNotificationScalarFieldEnum[]
 }
 
 /**

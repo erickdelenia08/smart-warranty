@@ -23,7 +23,8 @@ export const DamageCategory = {
   PINTU: 'PINTU',
   PLAFON: 'PLAFON',
   JENDELA: 'JENDELA',
-  SANITASI: 'SANITASI'
+  SANITASI: 'SANITASI',
+  LAINNYA: 'LAINNYA'
 } as const
 
 export type DamageCategory = (typeof DamageCategory)[keyof typeof DamageCategory]
@@ -62,3 +63,12 @@ export const AlertLevel = {
 } as const
 
 export type AlertLevel = (typeof AlertLevel)[keyof typeof AlertLevel]
+
+
+export const NotificationType = {
+  SENSOR_ANOMALY: 'SENSOR_ANOMALY',
+  AI_RECOMMENDATION: 'AI_RECOMMENDATION',
+  REPORT_UPDATE: 'REPORT_UPDATE'
+} as const
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]

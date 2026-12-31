@@ -8,7 +8,7 @@ import {
   AlertOctagon,
   Droplet,
   Sun,
-  Flame,
+  Wind,
   Clock,
   Sparkles,
   Activity,
@@ -53,19 +53,101 @@ function formatRelativeTime(dateInput: string | Date): string {
   });
 }
 
+function getHumidityInfo(humidity: number): {
+  label: string;
+  hint: string;
+  color: string;
+} {
+  if (humidity > 75) {
+    return {
+      label: "Terlalu Lembap",
+      hint: "Sebaiknya buka jendela",
+      color: "text-amber-700",
+    };
+  }
+  if (humidity < 40) {
+    return {
+      label: "Agak Kering",
+      hint: "Udara sedikit kering",
+      color: "text-amber-700",
+    };
+  }
+  return {
+    label: "Nyaman",
+    hint: "Kelembapan normal",
+    color: "text-emerald-700",
+  };
+}
+
+function getLightInfo(lightLux: number): {
+  label: string;
+  hint: string;
+  color: string;
+} {
+  if (lightLux >= 250) {
+    return {
+      label: "Terang",
+      hint: "Cahaya ruangan baik",
+      color: "text-amber-700",
+    };
+  }
+  if (lightLux >= 60) {
+    return {
+      label: "Cukup",
+      hint: "Pencahayaan sedang",
+      color: "text-slate-800",
+    };
+  }
+  return {
+    label: "Redup",
+    hint: "Ruangan sedang gelap",
+    color: "text-slate-600",
+  };
+}
+
+function getAirInfo(gasLevel: number): {
+  label: string;
+  hint: string;
+  color: string;
+} {
+  if (gasLevel > 600) {
+    return {
+      label: "Bahaya",
+      hint: "Segera buka pintu & jendela",
+      color: "text-red-700",
+    };
+  }
+  if (gasLevel > 400) {
+    return {
+      label: "Waspada",
+      hint: "Terdeteksi asap / bau gas",
+      color: "text-amber-700",
+    };
+  }
+  return {
+    label: "Aman",
+    hint: "Udara bersih & aman",
+    color: "text-emerald-700",
+  };
+}
+
 export default function UnitIotStatus({
   latestSensorLog,
   latestAiInsight,
 }: UnitIotStatusProps) {
   if (!latestSensorLog) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-8 text-center shadow-xs">
-        <Activity className="w-8 h-8 text-slate-300 mx-auto mb-2 animate-pulse" />
-        <h3 className="text-sm font-semibold text-slate-800">
-          Sensor IoT Belum Mengirim Data
-        </h3>
-        <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-          Perangkat Retention Kit terpasang namun belum ada riwayat telemetri yang tercatat. Pastikan mikrokontroler menyala dan terhubung ke jaringan.
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-xs">
+        <Activity
+          className="w-9 h-9 text-slate-300 mx-auto mb-3 animate-pulse"
+          aria-hidden="true"
+        />
+        <h2 className="text-base font-bold text-slate-900">
+          Pemantau Rumah Belum Mengirim Kabar
+        </h2>
+        <p className="text-sm text-slate-600 mt-1.5 max-w-sm mx-auto leading-relaxed">
+          Alat pemantau sudah terpasang, namun data terbaru belum masuk.
+          Pastikan alat di rumah dalam keadaan menyala.
         </p>
       </div>
     );
@@ -73,165 +155,159 @@ export default function UnitIotStatus({
 
   const alertLevel = latestSensorLog.alertLevel as AlertLevel;
 
-  // Konfigurasi visual banner berdasarkan level peringatan (warna fungsional emerald, amber, red)
   const alertStyles = {
     NORMAL: {
       border: "border-emerald-200",
       bg: "bg-emerald-50",
-      text: "text-emerald-900",
-      badgeBg: "bg-emerald-600",
-      label: "Lingkungan Normal",
-      desc: "Parameter suhu, kelembapan, dan gas berada di batas kenyamanan aman.",
+      text: "text-emerald-950",
+      label: "Kondisi Rumah Aman",
+      desc: "Suhu, kelembapan, dan udara di dalam rumah dalam keadaan nyaman.",
       Icon: CheckCircle2,
     },
     WARNING: {
       border: "border-amber-200",
       bg: "bg-amber-50",
-      text: "text-amber-900",
-      badgeBg: "bg-amber-600",
-      label: "Peringatan Waspada",
-      desc: "Kelembapan atau suhu ruangan terdeteksi di atas batas ideal.",
+      text: "text-amber-950",
+      label: "Perlu Perhatian",
+      desc: "Ruangan terasa lebih lembap atau hangat dari biasanya.",
       Icon: AlertTriangle,
     },
     DANGER: {
       border: "border-red-200",
       bg: "bg-red-50",
-      text: "text-red-900",
-      badgeBg: "bg-red-600",
-      label: "Bahaya Terdeteksi",
-      desc: "Konsentrasi gas melebihi ambang batas normal. Segera lakukan ventilasi.",
+      text: "text-red-950",
+      label: "Peringatan Bahaya",
+      desc: "Terdeteksi asap atau gas berlebih. Segera buka pintu dan jendela.",
       Icon: AlertOctagon,
     },
   }[alertLevel] || {
     border: "border-emerald-200",
     bg: "bg-emerald-50",
-    text: "text-emerald-900",
-    badgeBg: "bg-emerald-600",
-    label: "Lingkungan Normal",
-    desc: "Kondisi lingkungan rumah terkendali.",
+    text: "text-emerald-950",
+    label: "Kondisi Rumah Aman",
+    desc: "Kondisi di dalam rumah terpantau nyaman.",
     Icon: CheckCircle2,
   };
 
   const StatusIcon = alertStyles.Icon;
 
-  // Hitung skor kesehatan rumah (100 - riskScore)
-  const healthScore = Math.max(
-    0,
-    100 - (latestAiInsight?.riskScore ?? (alertLevel === "DANGER" ? 65 : alertLevel === "WARNING" ? 35 : 10))
-  );
+  const humidityInfo = getHumidityInfo(latestSensorLog.humidity);
+  const lightInfo = getLightInfo(latestSensorLog.lightLux);
+  const airInfo = getAirInfo(latestSensorLog.gasLevel);
 
   return (
     <div className="space-y-4">
-      {/* 1. Banner Status Lingkungan + Skor Kesehatan */}
+      {/* 1. Ringkasan Kondisi Rumah + Suhu */}
       <div
-        className={`p-4 rounded-xl border ${alertStyles.border} ${alertStyles.bg} shadow-2xs`}
+        className={`p-4 sm:p-5 rounded-2xl border ${alertStyles.border} ${alertStyles.bg} shadow-2xs`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <StatusIcon className={`w-5 h-5 shrink-0 ${alertStyles.text}`} />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <StatusIcon
+              className={`w-6 h-6 shrink-0 mt-0.5 ${alertStyles.text}`}
+              aria-hidden="true"
+            />
             <div>
-              <span className={`text-xs font-bold ${alertStyles.text}`}>
+              <h2 className={`text-base font-bold ${alertStyles.text}`}>
                 {alertStyles.label}
-              </span>
-              <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+              </h2>
+              <p className="text-sm text-slate-700 mt-1 leading-relaxed">
                 {alertStyles.desc}
               </p>
             </div>
           </div>
 
-          <div className="shrink-0 text-right">
-            <div className="inline-flex flex-col items-end">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Kesehatan
-              </span>
-              <span className="text-sm font-extrabold text-slate-900">
-                {healthScore} <span className="text-[10px] font-medium text-slate-500">/ 100</span>
-              </span>
-            </div>
+          <div className="shrink-0 text-right bg-white/85 px-3 py-2 rounded-xl border border-slate-200/70">
+            <span className="flex items-center justify-end gap-1 text-xs font-semibold text-slate-600">
+              <Thermometer className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
+              <span>Suhu</span>
+            </span>
+            <span className="text-lg font-extrabold text-slate-900">
+              {latestSensorLog.temperature.toFixed(0)}°C
+            </span>
           </div>
         </div>
       </div>
 
-      {/* 2. Tiga Kartu Metrik Angka Besar */}
-      <div className="grid grid-cols-3 gap-2.5">
+      {/* 2. Tiga Kartu Ringkas Tanpa Istilah Teknis */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Kelembapan */}
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-1.5">
-            <span className="text-[11px] font-medium text-slate-500">Kelembapan</span>
-            <Droplet className="w-3.5 h-3.5 text-blue-500" />
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex sm:flex-col justify-between items-center sm:items-stretch gap-2">
+          <div className="flex items-center gap-2 text-slate-700">
+            <Droplet
+              className="w-4 h-4 text-blue-500 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-sm font-semibold">Kelembapan</span>
           </div>
-          <div>
-            <div className="text-lg font-bold text-slate-900 leading-none">
-              {latestSensorLog.humidity.toFixed(0)}
-              <span className="text-xs font-normal text-slate-500 ml-0.5">%</span>
+          <div className="text-right sm:text-left">
+            <div className={`text-lg font-extrabold leading-snug ${humidityInfo.color}`}>
+              {humidityInfo.label} ({latestSensorLog.humidity.toFixed(0)}%)
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">Ideal 45 - 65%</p>
+            <p className="text-xs text-slate-500 mt-0.5">{humidityInfo.hint}</p>
           </div>
         </div>
 
-        {/* Intensitas Cahaya */}
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-1.5">
-            <span className="text-[11px] font-medium text-slate-500">Cahaya</span>
-            <Sun className="w-3.5 h-3.5 text-amber-500" />
+        {/* Pencahayaan */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex sm:flex-col justify-between items-center sm:items-stretch gap-2">
+          <div className="flex items-center gap-2 text-slate-700">
+            <Sun
+              className="w-4 h-4 text-amber-500 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-sm font-semibold">Cahaya</span>
           </div>
-          <div>
-            <div className="text-lg font-bold text-slate-900 leading-none">
-              {latestSensorLog.lightLux.toFixed(0)}
-              <span className="text-[10px] font-normal text-slate-500 ml-0.5">Lux</span>
+          <div className="text-right sm:text-left">
+            <div className={`text-lg font-extrabold leading-snug ${lightInfo.color}`}>
+              {lightInfo.label}
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">Pencahayaan</p>
+            <p className="text-xs text-slate-500 mt-0.5">{lightInfo.hint}</p>
           </div>
         </div>
 
-        {/* Gas Level */}
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-1.5">
-            <span className="text-[11px] font-medium text-slate-500">Gas</span>
-            <Flame className="w-3.5 h-3.5 text-rose-500" />
+        {/* Kualitas Udara */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex sm:flex-col justify-between items-center sm:items-stretch gap-2">
+          <div className="flex items-center gap-2 text-slate-700">
+            <Wind
+              className="w-4 h-4 text-emerald-600 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-sm font-semibold">Udara</span>
           </div>
-          <div>
-            <div className="text-lg font-bold text-slate-900 leading-none">
-              {latestSensorLog.gasLevel.toFixed(0)}
-              <span className="text-[10px] font-normal text-slate-500 ml-0.5">PPM</span>
+          <div className="text-right sm:text-left">
+            <div className={`text-lg font-extrabold leading-snug ${airInfo.color}`}>
+              {airInfo.label}
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">Batas aman &lt; 400</p>
+            <p className="text-xs text-slate-500 mt-0.5">{airInfo.hint}</p>
           </div>
         </div>
       </div>
 
-      {/* Info Suhu Tambahan & Waktu Pembaruan */}
-      <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
-        <div className="flex items-center gap-1">
-          <Thermometer className="w-3.5 h-3.5 text-slate-400" />
-          <span>Suhu Ruangan: <strong>{latestSensorLog.temperature.toFixed(1)}°C</strong></span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Clock className="w-3.5 h-3.5" />
-          <span>Update: {formatRelativeTime(latestSensorLog.createdAt)}</span>
-        </div>
+      {/* Waktu Pembaruan */}
+      <div className="flex items-center justify-end gap-1.5 px-1 text-xs text-slate-500">
+        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Diperbarui {formatRelativeTime(latestSensorLog.createdAt)}</span>
       </div>
 
-      {/* 3. Kotak Sorotan Saran Perawatan AI */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
-        <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
-          <div className="p-1 rounded-md bg-indigo-50 text-indigo-600">
-            <Sparkles className="w-4 h-4" />
+      {/* 3. Saran Perawatan Rumah */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+        <div className="flex items-center gap-2.5 mb-2.5 pb-2.5 border-b border-slate-100">
+          <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+            <Sparkles className="w-5 h-5" aria-hidden="true" />
           </div>
-          <h3 className="text-xs font-bold text-slate-900">
-            Saran Perawatan AI untuk Penghuni
+          <h3 className="text-base font-bold text-slate-900">
+            Saran Perawatan Rumah
           </h3>
         </div>
 
-        <p className="text-xs text-slate-600 leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           {latestAiInsight?.residentAdvice ||
-            "Sirkulasi udara dan parameter ruangan saat ini stabil. Lakukan ventilasi silang setiap pagi untuk menjaga kesegaran hunian Anda."}
+            "Kondisi di dalam rumah saat ini nyaman. Buka jendela setiap pagi agar udara tetap segar."}
         </p>
 
         {latestAiInsight && (
-          <div className="mt-3 pt-2 text-[10px] text-slate-400 flex items-center justify-between border-t border-slate-50">
-            <span>Dianalisis cerdas oleh AI Developer</span>
-            <span>{formatRelativeTime(latestAiInsight.createdAt)}</span>
+          <div className="mt-3 pt-2.5 text-xs text-slate-500 text-right border-t border-slate-100">
+            Diperbarui {formatRelativeTime(latestAiInsight.createdAt)}
           </div>
         )}
       </div>

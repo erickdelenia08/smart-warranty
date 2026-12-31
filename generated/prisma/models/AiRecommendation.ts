@@ -244,7 +244,6 @@ export type AiRecommendationOrderByWithRelationInput = {
   triggerSource?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   unit?: Prisma.UnitOrderByWithRelationInput
-  _relevance?: Prisma.AiRecommendationOrderByRelevanceInput
 }
 
 export type AiRecommendationWhereUniqueInput = Prisma.AtLeast<{
@@ -366,12 +365,6 @@ export type AiRecommendationListRelationFilter = {
 
 export type AiRecommendationOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type AiRecommendationOrderByRelevanceInput = {
-  fields: Prisma.AiRecommendationOrderByRelevanceFieldEnum | Prisma.AiRecommendationOrderByRelevanceFieldEnum[]
-  sort: Prisma.SortOrder
-  search: string
 }
 
 export type AiRecommendationCountOrderByAggregateInput = {
@@ -560,7 +553,27 @@ export type AiRecommendationSelect<ExtArgs extends runtime.Types.Extensions.Inte
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["aiRecommendation"]>
 
+export type AiRecommendationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  unitId?: boolean
+  riskScore?: boolean
+  residentAdvice?: boolean
+  developerAdvice?: boolean
+  triggerSource?: boolean
+  createdAt?: boolean
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["aiRecommendation"]>
 
+export type AiRecommendationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  id?: boolean
+  unitId?: boolean
+  riskScore?: boolean
+  residentAdvice?: boolean
+  developerAdvice?: boolean
+  triggerSource?: boolean
+  createdAt?: boolean
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}, ExtArgs["result"]["aiRecommendation"]>
 
 export type AiRecommendationSelectScalar = {
   id?: boolean
@@ -574,6 +587,12 @@ export type AiRecommendationSelectScalar = {
 
 export type AiRecommendationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "unitId" | "riskScore" | "residentAdvice" | "developerAdvice" | "triggerSource" | "createdAt", ExtArgs["result"]["aiRecommendation"]>
 export type AiRecommendationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type AiRecommendationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
+}
+export type AiRecommendationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   unit?: boolean | Prisma.UnitDefaultArgs<ExtArgs>
 }
 
@@ -708,6 +727,30 @@ export interface AiRecommendationDelegate<ExtArgs extends runtime.Types.Extensio
   createMany<T extends AiRecommendationCreateManyArgs>(args?: Prisma.SelectSubset<T, AiRecommendationCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
 
   /**
+   * Create many AiRecommendations and returns the data saved in the database.
+   * @param {AiRecommendationCreateManyAndReturnArgs} args - Arguments to create many AiRecommendations.
+   * @example
+   * // Create many AiRecommendations
+   * const aiRecommendation = await prisma.aiRecommendation.createManyAndReturn({
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Create many AiRecommendations and only return the `id`
+   * const aiRecommendationWithIdOnly = await prisma.aiRecommendation.createManyAndReturn({
+   *   select: { id: true },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  createManyAndReturn<T extends AiRecommendationCreateManyAndReturnArgs>(args?: Prisma.SelectSubset<T, AiRecommendationCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AiRecommendationPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+  /**
    * Delete a AiRecommendation.
    * @param {AiRecommendationDeleteArgs} args - Arguments to delete one AiRecommendation.
    * @example
@@ -770,6 +813,36 @@ export interface AiRecommendationDelegate<ExtArgs extends runtime.Types.Extensio
    * 
    */
   updateMany<T extends AiRecommendationUpdateManyArgs>(args: Prisma.SelectSubset<T, AiRecommendationUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>
+
+  /**
+   * Update zero or more AiRecommendations and returns the data updated in the database.
+   * @param {AiRecommendationUpdateManyAndReturnArgs} args - Arguments to update many AiRecommendations.
+   * @example
+   * // Update many AiRecommendations
+   * const aiRecommendation = await prisma.aiRecommendation.updateManyAndReturn({
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * 
+   * // Update zero or more AiRecommendations and only return the `id`
+   * const aiRecommendationWithIdOnly = await prisma.aiRecommendation.updateManyAndReturn({
+   *   select: { id: true },
+   *   where: {
+   *     // ... provide filter here
+   *   },
+   *   data: [
+   *     // ... provide data here
+   *   ]
+   * })
+   * Note, that providing `undefined` is treated as the value not being there.
+   * Read more here: https://pris.ly/d/null-undefined
+   * 
+   */
+  updateManyAndReturn<T extends AiRecommendationUpdateManyAndReturnArgs>(args: Prisma.SelectSubset<T, AiRecommendationUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AiRecommendationPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
 
   /**
    * Create or update one AiRecommendation.
@@ -1205,6 +1278,29 @@ export type AiRecommendationCreateManyArgs<ExtArgs extends runtime.Types.Extensi
 }
 
 /**
+ * AiRecommendation createManyAndReturn
+ */
+export type AiRecommendationCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AiRecommendation
+   */
+  select?: Prisma.AiRecommendationSelectCreateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the AiRecommendation
+   */
+  omit?: Prisma.AiRecommendationOmit<ExtArgs> | null
+  /**
+   * The data used to create many AiRecommendations.
+   */
+  data: Prisma.AiRecommendationCreateManyInput | Prisma.AiRecommendationCreateManyInput[]
+  skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AiRecommendationIncludeCreateManyAndReturn<ExtArgs> | null
+}
+
+/**
  * AiRecommendation update
  */
 export type AiRecommendationUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1246,6 +1342,36 @@ export type AiRecommendationUpdateManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many AiRecommendations to update.
    */
   limit?: number
+}
+
+/**
+ * AiRecommendation updateManyAndReturn
+ */
+export type AiRecommendationUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AiRecommendation
+   */
+  select?: Prisma.AiRecommendationSelectUpdateManyAndReturn<ExtArgs> | null
+  /**
+   * Omit specific fields from the AiRecommendation
+   */
+  omit?: Prisma.AiRecommendationOmit<ExtArgs> | null
+  /**
+   * The data used to update AiRecommendations.
+   */
+  data: Prisma.XOR<Prisma.AiRecommendationUpdateManyMutationInput, Prisma.AiRecommendationUncheckedUpdateManyInput>
+  /**
+   * Filter which AiRecommendations to update
+   */
+  where?: Prisma.AiRecommendationWhereInput
+  /**
+   * Limit how many AiRecommendations to update.
+   */
+  limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AiRecommendationIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
