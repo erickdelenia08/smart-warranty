@@ -44,10 +44,16 @@ export interface ReportItem {
   subIssues: string;
   description: string | null;
   photoUrl: string | null;
+  repairPhotoUrl?: string | null;
   serviceType: ServiceType;
   status: ReportStatus;
   repairNote: string | null;
   createdAt: string | Date;
+}
+
+interface ActivePhotoModalState {
+  url: string;
+  label: string;
 }
 
 interface ReportHistoryListProps {
@@ -70,7 +76,8 @@ export default function ReportHistoryList({
   reports,
   onLaporBaruClick,
 }: ReportHistoryListProps) {
-  const [activePhotoModal, setActivePhotoModal] = useState<string | null>(null);
+  const [activePhotoModal, setActivePhotoModal] =
+    useState<ActivePhotoModalState | null>(null);
 
   if (reports.length === 0) {
     return (
@@ -191,12 +198,20 @@ export default function ReportHistoryList({
               </p>
             )}
 
-            {/* Thumbnail Foto Bukti jika ada */}
+            {/* Thumbnail Foto Kerusakan Awal dari Penghuni jika ada */}
             {report.photoUrl && (
-              <div>
+              <div className="pt-0.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Foto Kerusakan Awal
+                </span>
                 <button
                   type="button"
-                  onClick={() => setActivePhotoModal(report.photoUrl)}
+                  onClick={() =>
+                    setActivePhotoModal({
+                      url: report.photoUrl!,
+                      label: "Foto Bukti Laporan Kerusakan",
+                    })
+                  }
                   className="group relative inline-flex items-center gap-3 text-sm font-medium text-slate-800 hover:text-slate-950 cursor-pointer"
                 >
                   <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
@@ -220,16 +235,65 @@ export default function ReportHistoryList({
               </div>
             )}
 
-            {/* Kotak Catatan Perbaikan Teknisi bila sudah diisi */}
-            {report.repairNote && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-sm">
-                <div className="flex items-center gap-1.5 font-bold mb-1 text-emerald-900">
-                  <Wrench className="w-4 h-4" aria-hidden="true" />
-                  <span>Catatan Tindakan Teknisi:</span>
-                </div>
-                <p className="leading-relaxed text-emerald-950 font-normal">
-                  {report.repairNote}
-                </p>
+            {/* Kotak Catatan & Foto Hasil Perbaikan Teknisi bila sudah diisi */}
+            {(report.repairNote || report.repairPhotoUrl) && (
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-sm space-y-3">
+                {report.repairNote && (
+                  <div>
+                    <div className="flex items-center gap-1.5 font-bold mb-1 text-emerald-900">
+                      <Wrench className="w-4 h-4" aria-hidden="true" />
+                      <span>Catatan Tindakan Teknisi:</span>
+                    </div>
+                    <p className="leading-relaxed text-emerald-950 font-normal">
+                      {report.repairNote}
+                    </p>
+                  </div>
+                )}
+
+                {report.repairPhotoUrl && (
+                  <div
+                    className={
+                      report.repairNote
+                        ? "pt-2.5 border-t border-emerald-200/80"
+                        : ""
+                    }
+                  >
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1.5">
+                      Foto Hasil Perbaikan Teknisi
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActivePhotoModal({
+                          url: report.repairPhotoUrl!,
+                          label: "Foto Hasil Perbaikan Teknisi",
+                        })
+                      }
+                      className="group relative inline-flex items-center gap-3 text-sm font-medium text-emerald-950 hover:text-emerald-900 cursor-pointer"
+                    >
+                      <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-emerald-300 bg-white shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={report.repairPhotoUrl}
+                          alt="Foto hasil perbaikan teknisi"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+                      <div className="text-left">
+                        <span className="block text-sm text-emerald-950 font-semibold group-hover:underline">
+                          Lihat Foto Hasil Perbaikan
+                        </span>
+                        <span className="text-xs text-emerald-800 flex items-center gap-1 mt-0.5">
+                          Ketuk untuk memperbesar{" "}
+                          <ExternalLink
+                            className="w-3 h-3"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -257,13 +321,13 @@ export default function ReportHistoryList({
             <div className="relative max-h-[75vh] flex items-center justify-center bg-black rounded-xl overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={activePhotoModal}
-                alt="Foto bukti kerusakan"
+                src={activePhotoModal.url}
+                alt={activePhotoModal.label}
                 className="max-h-[75vh] w-auto object-contain"
               />
             </div>
-            <div className="p-2.5 text-center text-sm text-slate-600">
-              Foto Bukti Laporan Kerusakan
+            <div className="p-2.5 text-center text-sm font-semibold text-slate-700">
+              {activePhotoModal.label}
             </div>
           </div>
         </div>

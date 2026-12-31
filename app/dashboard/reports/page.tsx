@@ -2,7 +2,7 @@ import React from "react";
 import prisma from "@/lib/prisma";
 import ReportsTableManager from "@/components/dashboard/ReportsTableManager";
 
-// export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 
 export default async function DashboardReportsPage() {
   const reportsRaw = await prisma.damageReport.findMany({
@@ -28,6 +28,7 @@ export default async function DashboardReportsPage() {
     subIssues: r.subIssues,
     description: r.description,
     photoUrl: r.photoUrl,
+    repairPhotoUrl: r.repairPhotoUrl,
     reporterWa: r.reporterWa,
     serviceType: r.serviceType,
     status: r.status,

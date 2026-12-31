@@ -78,7 +78,11 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(reports);
+    return NextResponse.json(reports, {
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    });
   } catch (error) {
     console.error("[API GET Reports Error]:", error);
     return NextResponse.json(

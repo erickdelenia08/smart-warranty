@@ -105,10 +105,11 @@ model DamageReport {
   description String?        @db.Text
   photoUrl    String?
   reporterWa  String?
-  serviceType ServiceType    @default(WARRANTY)
-  status      ReportStatus   @default(PENDING)
-  repairNote  String?        @db.Text
-  createdAt   DateTime       @default(now())
+  serviceType    ServiceType    @default(WARRANTY)
+  status         ReportStatus   @default(PENDING)
+  repairNote     String?        @db.Text
+  repairPhotoUrl String?        @db.Text
+  createdAt      DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
   @@index([unitId, createdAt])

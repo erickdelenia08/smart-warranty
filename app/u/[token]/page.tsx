@@ -220,6 +220,7 @@ export default async function ResidentPortalPage({
       subIssues: r.subIssues,
       description: r.description,
       photoUrl: r.photoUrl,
+      repairPhotoUrl: r.repairPhotoUrl,
       serviceType: r.serviceType,
       status: r.status,
       repairNote: r.repairNote,

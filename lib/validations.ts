@@ -165,9 +165,46 @@ export const createReportSchema = z.object({
 
 export type CreateReportInput = z.infer<typeof createReportSchema>;
 
+const MAX_REPAIR_DATA_URL_LENGTH = 3 * 1024 * 1024; // ~2 MB biner dalam Base64
+
+export function isValidRepairPhotoUrl(value: string): boolean {
+  if (!value) return false;
+
+  if (value.startsWith("/uploads/")) {
+    return /^\/uploads\/[A-Za-z0-9._-]+$/.test(value) && !value.includes("..");
+  }
+
+  if (value.startsWith("data:image/")) {
+    if (value.length > MAX_REPAIR_DATA_URL_LENGTH) return false;
+    return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value);
+  }
+
+  if (value.startsWith("https://") || value.startsWith("http://")) {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
 export const updateReportSchema = z.object({
   status: z.nativeEnum(ReportStatus).optional(),
   repairNote: z.string().optional().nullable(),
+  repairPhotoUrl: z
+    .string()
+    .trim()
+    .refine(
+      isValidRepairPhotoUrl,
+      "URL foto perbaikan harus berupa path /uploads/..., data URL gambar (JPG/PNG/WEBP), atau URL http(s) yang valid"
+    )
+    .or(z.literal(""))
+    .nullable()
+    .optional(),
+  removeRepairPhoto: z.boolean().optional(),
   serviceType: z.nativeEnum(ServiceType).optional(),
   category: z.nativeEnum(DamageCategory).optional(),
   subIssues: z

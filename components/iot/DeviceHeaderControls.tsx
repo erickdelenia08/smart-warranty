@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { DeviceMode } from "@/generated/prisma/enums";
 import {
   Cpu,
@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Radio,
+  KeyRound,
+  Check,
 } from "lucide-react";
 import AddIotDeviceModal from "./AddIotDeviceModal";
 
@@ -105,6 +107,71 @@ export default function DeviceHeaderControls({
   const [isSimulating, setIsSimulating] = useState(false);
   const [simSuccessMsg, setSimSuccessMsg] = useState<string | null>(null);
   const [simErrorMsg, setSimErrorMsg] = useState<string | null>(null);
+
+  // Copy device key feedback state
+  const [copiedDeviceId, setCopiedDeviceId] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const isKeyCopied = Boolean(
+    selectedDevice && copiedDeviceId === selectedDevice.id
+  );
+
+  const handleCopyDeviceKey = async () => {
+    const key = selectedDevice?.deviceKey;
+    const deviceId = selectedDevice?.id;
+    if (!key || !deviceId) return;
+
+    const copyWithTextareaFallback = () => {
+      const textarea = document.createElement("textarea");
+      textarea.value = key;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      textarea.style.pointerEvents = "none";
+      document.body.appendChild(textarea);
+      try {
+        textarea.focus();
+        textarea.select();
+        const copied = document.execCommand("copy");
+        if (!copied) {
+          throw new Error("Perintah salin tidak didukung browser ini");
+        }
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    };
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(key);
+        } catch {
+          copyWithTextareaFallback();
+        }
+      } else {
+        copyWithTextareaFallback();
+      }
+
+      setCopiedDeviceId(deviceId);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedDeviceId(null);
+      }, 2500);
+    } catch {
+      setSimErrorMsg("Gagal menyalin device key ke clipboard.");
+      setTimeout(() => setSimErrorMsg(null), 4000);
+    }
+  };
 
   // Clock reaktif via useSyncExternalStore tanpa efek samping render
   const currentTimestamp = useSyncExternalStore(
@@ -302,6 +369,30 @@ export default function DeviceHeaderControls({
           >
             <MoveRight className="w-3.5 h-3.5 text-slate-500" />
             <span>Pindahkan Alat</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleCopyDeviceKey()}
+            disabled={!selectedDevice?.deviceKey}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+              isKeyCopied
+                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                : "text-slate-700 bg-white border-slate-300 hover:bg-slate-50"
+            }`}
+            title="Salin secret device key untuk header ESP32"
+          >
+            {isKeyCopied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Key Tersalin</span>
+              </>
+            ) : (
+              <>
+                <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                <span>Salin Device Key</span>
+              </>
+            )}
           </button>
 
           <button
