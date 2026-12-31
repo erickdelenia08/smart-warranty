@@ -40,11 +40,11 @@ export default async function DashboardReportsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Manajemen Laporan Kerusakan
+        <h1 className="text-2xl font-medium text-slate-900">
+          Laporan kerusakan
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Daftar seluruh tiket komplain kerusakan dari penghuni unit beserta disposisi penanganan teknisi
+        <p className="text-ui text-slate-500 mt-1">
+          Semua laporan dari penghuni dan status pengerjaannya
         </p>
       </div>
 

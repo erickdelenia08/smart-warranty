@@ -7,6 +7,7 @@ import {
   UnitRowItem,
   formatUnitRowItem,
 } from "@/lib/units";
+import { purgeExpiredUnitsDeviceAccess } from "@/lib/unit-access";
 import UnitsTableManager from "@/components/dashboard/UnitsTableManager";
 
 export const dynamic = "force-dynamic";
@@ -31,18 +32,28 @@ export default async function DashboardUnitsPage() {
     }),
   ]);
 
-  const formattedUnits: UnitRowItem[] = rawUnits.map((u) =>
+  // Otomatis bersihkan perangkat penghuni dari unit yang masa garansinya sudah berakhir
+  const purgedCount = await purgeExpiredUnitsDeviceAccess(rawUnits);
+  const freshUnits =
+    purgedCount > 0
+      ? await prisma.unit.findMany({
+          include: UNIT_ROW_INCLUDE,
+          orderBy: { blockCode: "asc" },
+        })
+      : rawUnits;
+
+  const formattedUnits: UnitRowItem[] = freshUnits.map((u) =>
     formatUnitRowItem(u)
   );
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Unit Perumahan &amp; Stiker QR
+        <h1 className="text-2xl font-medium text-slate-900">
+          Unit dan stiker QR
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Daftar seluruh unit properti, status masa retensi garansi, dan generator stiker QR fisik
+        <p className="text-ui text-slate-500 mt-1">
+          Semua rumah, sisa garansinya, dan stiker QR untuk penghuni
         </p>
       </div>
 

@@ -23,6 +23,9 @@ import {
   Camera,
   Trash2,
 } from "lucide-react";
+import StatusLabel from "@/components/dashboard/StatusLabel";
+import BlockPlate from "@/components/ui/BlockPlate";
+import { parseSubIssues } from "@/lib/sub-issues";
 
 const POLL_INTERVAL_MS = 15_000;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -449,7 +452,7 @@ export default function ReportsTableManager({
       {newReportIds.size > 0 && (
         <div
           role="status"
-          className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-900 shadow-2xs"
+          className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-ui text-blue-900"
         >
           <div className="flex items-center gap-2 font-medium">
             <BellRing className="w-4 h-4 text-blue-600 shrink-0" />
@@ -461,25 +464,25 @@ export default function ReportsTableManager({
           <button
             type="button"
             onClick={handleMarkAllSeen}
-            className="px-3 py-1.5 text-[11px] font-semibold text-blue-800 bg-white border border-blue-300 rounded-lg hover:bg-blue-100 transition-colors cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium text-blue-800 bg-white border border-blue-300 rounded-lg hover:bg-blue-100 transition-colors cursor-pointer"
           >
-            Tandai Semua Sudah Dilihat
+            Tandai semua sudah dilihat
           </button>
         </div>
       )}
 
       {/* 1. Baris Filter, Search & Sync Controls */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Input Pencarian */}
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400 pointer-events-none" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
-              placeholder="Cari unit (misal: A-01), deskripsi..."
+              placeholder="Cari blok, gejala, atau nomor WA"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-colors placeholder:text-slate-400 text-slate-800"
+              className="w-full pl-9 pr-3 py-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-colors placeholder:text-slate-400 text-slate-800"
             />
           </div>
 
@@ -488,9 +491,9 @@ export default function ReportsTableManager({
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full py-2 px-3 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-700 cursor-pointer"
+              className="w-full py-2 px-3 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-700 cursor-pointer"
             >
-              <option value="ALL">Semua Kategori (6 Area)</option>
+              <option value="ALL">Semua kategori</option>
               {Object.values(DamageCategory).map((cat) => (
                 <option key={cat} value={cat}>
                   {DAMAGE_CATEGORIES[cat]?.label || cat}
@@ -504,12 +507,12 @@ export default function ReportsTableManager({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full py-2 px-3 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-700 cursor-pointer"
+              className="w-full py-2 px-3 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-700 cursor-pointer"
             >
-              <option value="ALL">Semua Status Pengerjaan</option>
-              <option value="PENDING">Menunggu (Pending)</option>
-              <option value="IN_PROGRESS">Sedang Diproses (In Progress)</option>
-              <option value="RESOLVED">Selesai (Resolved)</option>
+              <option value="ALL">Semua status</option>
+              <option value="PENDING">Menunggu</option>
+              <option value="IN_PROGRESS">Diproses</option>
+              <option value="RESOLVED">Selesai</option>
             </select>
           </div>
 
@@ -518,21 +521,21 @@ export default function ReportsTableManager({
             <select
               value={serviceTypeFilter}
               onChange={(e) => setServiceTypeFilter(e.target.value)}
-              className="w-full py-2 px-3 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-700 cursor-pointer"
+              className="w-full py-2 px-3 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-700 cursor-pointer"
             >
-              <option value="ALL">Semua Tipe Layanan</option>
-              <option value="WARRANTY">Klaim Garansi</option>
-              <option value="HOME_CARE">Home Care</option>
+              <option value="ALL">Semua layanan</option>
+              <option value="WARRANTY">Garansi</option>
+              <option value="HOME_CARE">Home care</option>
             </select>
           </div>
         </div>
 
         {/* Counter Info + Auto-Refresh Status & Tombol Manual Refresh */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-3">
             <span>
               Menampilkan <strong>{filteredReports.length}</strong> dari total{" "}
-              <strong>{reports.length}</strong> tiket laporan
+              <strong>{reports.length}</strong> laporan
             </span>
             {(search ||
               categoryFilter !== "ALL" ||
@@ -548,7 +551,7 @@ export default function ReportsTableManager({
                 }}
                 className="text-slate-600 hover:text-slate-900 underline cursor-pointer"
               >
-                Reset Filter
+                Hapus filter
               </button>
             )}
           </div>
@@ -567,10 +570,10 @@ export default function ReportsTableManager({
               type="button"
               onClick={() => void fetchLatestReports(true)}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
-                className={`w-3 h-3 ${isRefreshing ? "animate-spin" : ""}`}
+                className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
               />
               <span>Refresh</span>
             </button>
@@ -579,42 +582,28 @@ export default function ReportsTableManager({
       </div>
 
       {/* 2. Tabel Laporan */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-3 px-4">Unit</th>
-                <th className="py-3 px-4">Kategori</th>
-                <th className="py-3 px-4">Gejala Kerusakan</th>
-                <th className="py-3 px-4">Foto</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <th className="py-3 px-4">Rumah</th>
+                <th className="py-3 px-4">Kerusakan</th>
                 <th className="py-3 px-4">Layanan</th>
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Tanggal Masuk</th>
+                <th className="py-3 px-4">Masuk</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+            <tbody className="divide-y divide-slate-100 text-ui text-slate-700">
               {filteredReports.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    Tidak ditemukan laporan yang sesuai kriteria pencarian.
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                    Tidak ada laporan yang cocok
                   </td>
                 </tr>
               ) : (
                 filteredReports.map((report) => {
-                  const statusBadge = {
-                    PENDING: "bg-red-50 text-red-700 border-red-200",
-                    IN_PROGRESS: "bg-amber-50 text-amber-700 border-amber-200",
-                    RESOLVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                  }[report.status];
-
-                  const statusLabel = {
-                    PENDING: "Menunggu",
-                    IN_PROGRESS: "Diproses",
-                    RESOLVED: "Selesai",
-                  }[report.status];
-
                   const isWarranty = report.serviceType === "WARRANTY";
                   const isNew = newReportIds.has(report.id);
 
@@ -627,72 +616,55 @@ export default function ReportsTableManager({
                       }`}
                     >
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-slate-900">
-                            Blok {report.unit.blockCode}
-                          </span>
+                        <div className="flex items-center gap-2">
+                          <BlockPlate code={report.unit.blockCode} />
                           {isNew && (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-600 text-white">
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-600 text-white">
                               BARU
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="mt-1 text-xs text-slate-400">
                           {report.unit.cluster}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
-                        {getDamageCategoryLabel(
-                          report.category,
-                          report.customCategory
+                      <td className="py-3 px-4">
+                        <span className="block text-base text-slate-900">
+                          {getDamageCategoryLabel(
+                            report.category,
+                            report.customCategory
+                          )}
+                        </span>
+                        <span className="block text-slate-500">
+                          {parseSubIssues(report.subIssues).join(", ")}
+                        </span>
+                        {(report.photoUrl || report.repairPhotoUrl) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                            {report.photoUrl && (
+                              <span className="inline-flex items-center gap-1.5 text-slate-500">
+                                <ImageIcon className="w-3.5 h-3.5" />
+                                <span>Foto kerusakan</span>
+                              </span>
+                            )}
+                            {report.repairPhotoUrl && (
+                              <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Foto perbaikan</span>
+                              </span>
+                            )}
+                          </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 max-w-xs text-slate-600 truncate">
-                        {report.subIssues}
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {isWarranty ? "Garansi" : "Home care"}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {report.photoUrl && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                              <ImageIcon className="w-3 h-3" />
-                              <span>Kerusakan</span>
-                            </span>
-                          )}
-                          {report.repairPhotoUrl && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Perbaikan</span>
-                            </span>
-                          )}
-                          {!report.photoUrl && !report.repairPhotoUrl && (
-                            <span className="text-[11px] text-slate-400">-</span>
-                          )}
-                        </div>
+                        <StatusLabel status={report.status} />
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                            isWarranty
-                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                              : "bg-purple-50 text-purple-700 border-purple-200"
-                          }`}
-                        >
-                          {isWarranty ? "Garansi" : "Home Care"}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusBadge}`}
-                        >
-                          {statusLabel}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-[11px] text-slate-500">
+                      <td className="py-3 px-4 whitespace-nowrap text-slate-500">
                         {new Date(report.createdAt).toLocaleDateString("id-ID", {
                           day: "numeric",
                           month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
                         })}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -702,7 +674,7 @@ export default function ReportsTableManager({
                             e.stopPropagation();
                             handleOpenDrawer(report);
                           }}
-                          className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 transition-colors shadow-2xs"
+                          className="px-4 h-10 text-ui font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors"
                         >
                           Tinjau
                         </button>
@@ -731,22 +703,16 @@ export default function ReportsTableManager({
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Detail Tiket #{selectedReport.id.slice(-6).toUpperCase()}
+                  <h3 className="text-base font-medium text-slate-900">
+                    Laporan #{selectedReport.id.slice(-6).toUpperCase()}
                   </h3>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                      selectedReport.serviceType === "WARRANTY"
-                        ? "bg-blue-50 text-blue-700 border-blue-200"
-                        : "bg-purple-50 text-purple-700 border-purple-200"
-                    }`}
-                  >
+                  <span className="text-ui text-slate-500">
                     {selectedReport.serviceType === "WARRANTY"
-                      ? "Klaim Garansi"
-                      : "Home Care"}
+                      ? "Klaim garansi"
+                      : "Home care"}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-1">
                   Masuk pada{" "}
                   {new Date(selectedReport.createdAt).toLocaleDateString("id-ID", {
                     day: "numeric",
@@ -761,48 +727,43 @@ export default function ReportsTableManager({
               <button
                 type="button"
                 onClick={handleCloseDrawer}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
+                className="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Konten Drawer (Scrollable) */}
             <div className="flex-1 p-5 space-y-5 overflow-y-auto">
               {updateSuccess && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-ui flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    Status laporan, catatan, dan bukti perbaikan berhasil
-                    diperbarui!
-                  </span>
+                  <span>Status, catatan, dan bukti perbaikan tersimpan</span>
                 </div>
               )}
 
               {updateError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-xs flex items-center gap-2">
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-ui flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                   <span>{updateError}</span>
                 </div>
               )}
 
               {/* Info Unit & Pelapor */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Informasi Unit
+                  <span className="text-xs font-medium text-slate-400">
+                    Unit
                   </span>
-                  <span className="text-xs font-bold text-slate-900">
-                    Blok {selectedReport.unit.blockCode}
-                  </span>
+                  <BlockPlate code={selectedReport.unit.blockCode} />
                 </div>
-                <div className="text-xs text-slate-600">
+                <div className="text-ui text-slate-600">
                   <p>
                     {selectedReport.unit.cluster} &bull;{" "}
                     {selectedReport.unit.houseType}
                   </p>
                   {selectedReport.unit.ownerName && (
-                    <p className="mt-0.5 font-medium">
+                    <p className="mt-1 font-medium">
                       Pemilik: {selectedReport.unit.ownerName}
                     </p>
                   )}
@@ -811,7 +772,7 @@ export default function ReportsTableManager({
                 {/* Tombol WhatsApp Cepat */}
                 {selectedReport.reporterWa && (
                   <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-xs text-slate-600">
+                    <span className="text-ui text-slate-600">
                       WA: <strong>{selectedReport.reporterWa}</strong>
                     </span>
                     <a
@@ -823,9 +784,9 @@ export default function ReportsTableManager({
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-2 px-3 py-2 text-ui font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
                     >
-                      <Phone className="w-3.5 h-3.5" />
+                      <Phone className="w-4 h-4" />
                       <span>Hubungi WhatsApp</span>
                     </a>
                   </div>
@@ -834,22 +795,22 @@ export default function ReportsTableManager({
 
               {/* Kategori & Gejala */}
               <div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1.5">
-                  Kategori Kerusakan
+                <h4 className="text-ui font-medium text-slate-900 mb-2">
+                  Kategori
                 </h4>
-                <div className="text-xs text-slate-700 font-semibold mb-2">
+                <div className="text-ui text-slate-700 font-medium mb-2">
                   {getDamageCategoryLabel(
                     selectedReport.category,
                     selectedReport.customCategory
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedReport.subIssues.split(",").map((chip, idx) => (
+                <div className="flex flex-wrap gap-2">
+                  {parseSubIssues(selectedReport.subIssues).map((chip, idx) => (
                     <span
                       key={idx}
-                      className="text-[11px] font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md"
+                      className="text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1 rounded-md"
                     >
-                      {chip.trim()}
+                      {chip}
                     </span>
                   ))}
                 </div>
@@ -858,10 +819,10 @@ export default function ReportsTableManager({
               {/* Deskripsi Tambahan */}
               {selectedReport.description && (
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 mb-1.5">
-                    Keterangan dari Penghuni
+                  <h4 className="text-ui font-medium text-slate-900 mb-2">
+                    Keterangan penghuni
                   </h4>
-                  <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
+                  <p className="text-ui text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
                     {selectedReport.description}
                   </p>
                 </div>
@@ -870,10 +831,10 @@ export default function ReportsTableManager({
               {/* Foto Bukti Kerusakan dari Penghuni */}
               {selectedReport.photoUrl && (
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 mb-1.5">
-                    Foto Bukti Kerusakan (Penghuni)
+                  <h4 className="text-ui font-medium text-slate-900 mb-2">
+                    Foto kerusakan (penghuni)
                   </h4>
-                  <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center">
+                  <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-950 dark:bg-slate-50 flex items-center justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={selectedReport.photoUrl}
@@ -892,37 +853,35 @@ export default function ReportsTableManager({
                 className="pt-4 border-t border-slate-200 space-y-4"
               >
                 <div>
-                  <label className="block text-xs font-bold text-slate-900 mb-1.5">
-                    Ubah Status Pengerjaan
+                  <label className="block text-ui font-medium text-slate-900 mb-2">
+                    Status
                   </label>
                   <select
                     {...register("status")}
-                    className="w-full py-2.5 px-3 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800"
+                    className="w-full py-2 px-3 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800"
                   >
-                    <option value="PENDING">Menunggu (Pending)</option>
-                    <option value="IN_PROGRESS">
-                      Sedang Diproses (In Progress)
-                    </option>
-                    <option value="RESOLVED">Selesai (Resolved)</option>
+                    <option value="PENDING">Menunggu</option>
+                    <option value="IN_PROGRESS">Diproses</option>
+                    <option value="RESOLVED">Selesai</option>
                   </select>
                   {errors.status && (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-ui text-red-600">
                       {errors.status.message}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-900 mb-1.5">
-                    Catatan Perbaikan Lapangan (Repair Note)
+                  <label className="block text-ui font-medium text-slate-900 mb-2">
+                    Catatan teknisi
                   </label>
                   <textarea
                     rows={3}
                     placeholder="Tuliskan tindakan yang telah dilakukan teknisi (misal: penambalan nat dan waterproofing dak selesai)..."
                     {...register("repairNote")}
-                    className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800 resize-none placeholder:text-slate-400"
+                    className="w-full p-3 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800 resize-none placeholder:text-slate-400"
                   />
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p className="mt-1 text-xs text-slate-400">
                     Catatan ini akan tampil di tab Riwayat pada portal QR
                     penghuni.
                   </p>
@@ -933,13 +892,13 @@ export default function ReportsTableManager({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="repair-photo-input"
-                      className="block text-xs font-bold text-slate-900"
+                      className="block text-ui font-medium text-slate-900"
                     >
-                      Foto Bukti Hasil Perbaikan (Opsional)
+                      Foto hasil perbaikan (opsional)
                     </label>
                     {pendingRepairFile && (
-                      <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                        Siap Diunggah
+                      <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        Siap diunggah
                       </span>
                     )}
                   </div>
@@ -955,7 +914,7 @@ export default function ReportsTableManager({
 
                   {activeRepairPhotoSrc ? (
                     <div className="space-y-2">
-                      <div className="border border-emerald-200 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center">
+                      <div className="border border-emerald-200 rounded-xl overflow-hidden bg-slate-950 dark:bg-slate-50 flex items-center justify-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={activeRepairPhotoSrc}
@@ -968,22 +927,22 @@ export default function ReportsTableManager({
                           type="button"
                           disabled={isCompressingPhoto || isUpdating}
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Camera className="w-3.5 h-3.5" />
-                          <span>Ganti Foto</span>
+                          <span>Ganti foto</span>
                         </button>
                         <button
                           type="button"
                           disabled={isCompressingPhoto || isUpdating}
                           onClick={handleRemoveRepairPhotoClick}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>
                             {pendingRepairFile
-                              ? "Batal Pilih Foto"
-                              : "Hapus Foto"}
+                              ? "Batal pilih foto"
+                              : "Hapus foto"}
                           </span>
                         </button>
                       </div>
@@ -1006,10 +965,10 @@ export default function ReportsTableManager({
                         ) : (
                           <>
                             <Camera className="w-5 h-5 text-slate-500" />
-                            <span className="text-xs font-semibold text-slate-800">
-                              Unggah Foto Hasil Perbaikan
+                            <span className="text-ui font-medium text-slate-800">
+                              Unggah foto hasil perbaikan
                             </span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-xs text-slate-400">
                               JPG, PNG, atau WEBP &bull; otomatis dikompresi
                               (maks 800px)
                             </span>
@@ -1018,14 +977,14 @@ export default function ReportsTableManager({
                       </button>
 
                       {removeRepairPhoto && selectedReport.repairPhotoUrl && (
-                        <div className="flex items-center justify-between p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800">
+                        <div className="flex items-center justify-between p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
                           <span>
                             Foto hasil perbaikan akan dihapus saat disimpan.
                           </span>
                           <button
                             type="button"
                             onClick={handleUndoRemoveRepairPhoto}
-                            className="font-semibold underline hover:text-amber-950 cursor-pointer"
+                            className="font-medium underline hover:text-amber-950 cursor-pointer"
                           >
                             Batalkan
                           </button>
@@ -1034,7 +993,7 @@ export default function ReportsTableManager({
                     </div>
                   )}
 
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     Foto ini akan tampil di portal QR penghuni sebagai bukti
                     hasil perbaikan teknisi.
                   </p>
@@ -1043,15 +1002,15 @@ export default function ReportsTableManager({
                 <button
                   type="submit"
                   disabled={isUpdating || isCompressingPhoto}
-                  className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shadow-2xs flex items-center justify-center gap-2 cursor-pointer disabled:bg-slate-400"
+                  className="w-full py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white text-ui font-medium rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:bg-slate-400"
                 >
                   {isUpdating ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Menyimpan Perubahan...</span>
                     </>
                   ) : (
-                    <span>Simpan Perubahan Status</span>
+                    <span>Simpan</span>
                   )}
                 </button>
               </form>

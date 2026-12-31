@@ -166,7 +166,7 @@ function AddIotDeviceModalContent({
             <Cpu className="w-4 h-4 text-emerald-600" />
             <h3
               id="add-iot-device-modal-title"
-              className="text-sm font-bold text-slate-900"
+              className="text-base font-medium text-slate-900"
             >
               {createdDevice ? "Alat IoT Siap" : "Tambah Alat IoT"}
             </h3>
@@ -183,41 +183,41 @@ function AddIotDeviceModalContent({
         </div>
 
         {createdDevice ? (
-          <div className="space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-ui font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
                 {createdDevice.deviceCode}{" "}
                 {createdDevice.unit
                   ? `• Blok ${createdDevice.unit.blockCode}`
-                  : "• Standby"}
+                  : "• belum dipasang"}
               </span>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 Device Key (x-device-key)
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <input
                   type="text"
                   readOnly
                   value={createdDevice.deviceKey}
-                  className="flex-1 p-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 select-all"
+                  className="flex-1 p-2 text-ui font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800 select-all"
                 />
                 <button
                   type="button"
                   onClick={handleCopyKey}
-                  className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-2 text-ui font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer shrink-0"
                 >
                   {copiedKey ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-4 h-4" />
                       <span>Disalin</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-4 h-4" />
                       <span>Salin</span>
                     </>
                   )}
@@ -228,7 +228,7 @@ function AddIotDeviceModalContent({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+              className="w-full py-2 text-ui font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
             >
               Selesai
             </button>
@@ -238,9 +238,9 @@ function AddIotDeviceModalContent({
             {error && (
               <div
                 role="alert"
-                className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
+                className="p-3 bg-red-50 border border-red-200 rounded-lg text-ui text-red-700 flex items-center gap-2"
               >
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -248,9 +248,9 @@ function AddIotDeviceModalContent({
             <div>
               <label
                 htmlFor="add-iot-device-code"
-                className="block text-xs font-semibold text-slate-700 mb-1"
+                className="block text-ui font-medium text-slate-700 mb-1"
               >
-                Kode Alat
+                Kode alat
               </label>
               <input
                 id="add-iot-device-code"
@@ -259,15 +259,15 @@ function AddIotDeviceModalContent({
                 placeholder="KIT-ESP32-03"
                 value={deviceCode}
                 onChange={(e) => setDeviceCode(e.target.value)}
-                className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 font-mono"
+                className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 font-mono"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label
                   htmlFor="add-iot-device-mode"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
+                  className="block text-ui font-medium text-slate-700 mb-1"
                 >
                   Mode
                 </label>
@@ -275,7 +275,7 @@ function AddIotDeviceModalContent({
                   id="add-iot-device-mode"
                   value={mode}
                   onChange={(e) => setMode(e.target.value as DeviceMode)}
-                  className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 text-slate-800"
+                  className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 text-slate-800"
                 >
                   <option value={DeviceMode.RETENTION_KIT}>Retention Kit</option>
                   <option value={DeviceMode.SENTINEL}>Sentinel</option>
@@ -286,7 +286,7 @@ function AddIotDeviceModalContent({
               <div>
                 <label
                   htmlFor="add-iot-device-unit"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
+                  className="block text-ui font-medium text-slate-700 mb-1"
                 >
                   Unit
                 </label>
@@ -294,9 +294,9 @@ function AddIotDeviceModalContent({
                   id="add-iot-device-unit"
                   value={unitId}
                   onChange={(e) => setUnitId(e.target.value)}
-                  className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 text-slate-800"
+                  className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 text-slate-800"
                 >
-                  <option value="">Standby</option>
+                  <option value="">Belum dipasang</option>
                   {availableUnits.map((u) => (
                     <option key={u.id} value={u.id}>
                       Blok {u.blockCode}
@@ -311,18 +311,18 @@ function AddIotDeviceModalContent({
                 type="button"
                 disabled={isSubmitting}
                 onClick={onClose}
-                className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
+                className="px-3 py-2 text-ui font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 text-ui font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg cursor-pointer inline-flex items-center gap-2"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Menyimpan...</span>
                   </>
                 ) : (

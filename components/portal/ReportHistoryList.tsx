@@ -7,35 +7,8 @@ import {
   ServiceType,
 } from "@/generated/prisma/enums";
 import { getDamageCategoryLabel } from "@/lib/constants";
-import {
-  BrickWall,
-  Grid,
-  DoorClosed,
-  PanelTop,
-  AppWindow,
-  Droplets,
-  PlusCircle,
-  Clock,
-  Wrench,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  X,
-  ExternalLink,
-} from "lucide-react";
-
-const CATEGORY_ICONS: Record<
-  DamageCategory,
-  React.ComponentType<{ className?: string }>
-> = {
-  DINDING: BrickWall,
-  LANTAI: Grid,
-  PINTU: DoorClosed,
-  PLAFON: PanelTop,
-  JENDELA: AppWindow,
-  SANITASI: Droplets,
-  LAINNYA: PlusCircle,
-};
+import { ChevronDown, FileText, X } from "lucide-react";
+import { parseSubIssues } from "@/lib/sub-issues";
 
 export interface ReportItem {
   id: string;
@@ -67,9 +40,157 @@ function formatDate(dateInput: string | Date): string {
     day: "numeric",
     month: "short",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
   });
+}
+
+const REPAIR_STEPS: { status: ReportStatus; label: string }[] = [
+  { status: ReportStatus.PENDING, label: "Menunggu" },
+  { status: ReportStatus.IN_PROGRESS, label: "Diproses" },
+  { status: ReportStatus.RESOLVED, label: "Selesai" },
+];
+
+function getReportLabel(report: ReportItem): string {
+  return getDamageCategoryLabel(report.category, report.customCategory);
+}
+
+/** Tanggal dan jenis layanan dalam satu baris: "29 Des 2026, klaim garansi" */
+function getReportMeta(report: ReportItem): string {
+  const service =
+    report.serviceType === ServiceType.WARRANTY
+      ? "klaim garansi"
+      : "perawatan mandiri";
+  return `${formatDate(report.createdAt)}, ${service}`;
+}
+
+function RepairProgress({ status }: { status: ReportStatus }) {
+  const currentIndex = REPAIR_STEPS.findIndex((s) => s.status === status);
+  return (
+    <ol aria-label="Tahap perbaikan" className="grid grid-cols-3 text-sm">
+      {REPAIR_STEPS.map((step, index) => {
+        const isReached = index <= currentIndex;
+        return (
+          <li
+            key={step.status}
+            aria-current={index === currentIndex ? "step" : undefined}
+            className={`relative pt-5 text-center ${
+              isReached ? "font-medium text-emerald-800" : "text-slate-500"
+            }`}
+          >
+            {index > 0 && (
+              <span
+                aria-hidden="true"
+                className={`absolute top-1.5 right-1/2 w-full h-0.5 -translate-y-1/2 ${
+                  isReached ? "bg-emerald-600" : "bg-slate-300"
+                }`}
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={`absolute z-1 top-0 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full ${
+                isReached ? "bg-emerald-600" : "bg-slate-300"
+              }`}
+            />
+            {step.label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ReportDetails({
+  report,
+  onOpenPhoto,
+}: {
+  report: ReportItem;
+  onOpenPhoto: (photo: ActivePhotoModalState) => void;
+}) {
+  return (
+    <>
+      {/* Deskripsi Laporan jika ada */}
+      {report.description && (
+        <p className="text-base text-slate-700 leading-relaxed">
+          {report.description}
+        </p>
+      )}
+
+      {/* Thumbnail Foto Kerusakan Awal dari Penghuni jika ada */}
+      {report.photoUrl && (
+        <div>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenPhoto({
+                url: report.photoUrl!,
+                label: "Foto bukti kerusakan",
+              })
+            }
+            className="inline-flex items-center gap-3 text-sm font-medium text-slate-800 hover:text-slate-950 cursor-pointer"
+          >
+            <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={report.photoUrl}
+                alt="Foto bukti kerusakan"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <span className="text-base underline underline-offset-4">
+              Lihat foto kerusakan
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Kotak Catatan & Foto Hasil Perbaikan Teknisi bila sudah diisi */}
+      {(report.repairNote || report.repairPhotoUrl) && (
+        <div className="p-4 bg-slate-50 rounded-xl text-base space-y-3">
+          {report.repairNote && (
+            <div>
+              <p className="font-medium text-slate-900">Catatan teknisi</p>
+              <p className="mt-1 leading-relaxed text-slate-700">
+                {report.repairNote}
+              </p>
+            </div>
+          )}
+
+          {report.repairPhotoUrl && (
+            <div
+              className={
+                report.repairNote ? "pt-3 border-t border-slate-200" : ""
+              }
+            >
+              <p className="font-medium text-slate-900 mb-2">
+                Foto hasil perbaikan teknisi
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenPhoto({
+                    url: report.repairPhotoUrl!,
+                    label: "Foto hasil perbaikan teknisi",
+                  })
+                }
+                className="inline-flex items-center gap-3 text-sm font-medium text-emerald-800 hover:text-emerald-950 cursor-pointer"
+              >
+                <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-emerald-200 bg-white shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={report.repairPhotoUrl}
+                    alt="Foto hasil perbaikan teknisi"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="text-base underline underline-offset-4">
+                  Lihat foto hasil perbaikan
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function ReportHistoryList({
@@ -81,10 +202,10 @@ export default function ReportHistoryList({
 
   if (reports.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
         <FileText className="w-9 h-9 text-slate-300 mx-auto mb-3" aria-hidden="true" />
-        <h3 className="text-base font-bold text-slate-900">
-          Belum Ada Riwayat Laporan
+        <h3 className="text-base font-medium text-slate-900">
+          Belum ada laporan
         </h3>
         <p className="text-sm text-slate-600 mt-1.5 max-w-sm mx-auto mb-5 leading-relaxed">
           Rumah Anda belum memiliki catatan keluhan atau permintaan perbaikan.
@@ -93,212 +214,91 @@ export default function ReportHistoryList({
           <button
             type="button"
             onClick={onLaporBaruClick}
-            className="min-h-11 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+            className="min-h-11 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <span>Laporkan Kerusakan</span>
+            <span>Lapor kerusakan</span>
           </button>
         )}
       </div>
     );
   }
 
+  const openReports = reports.filter((r) => r.status !== ReportStatus.RESOLVED);
+  const resolvedReports = reports.filter(
+    (r) => r.status === ReportStatus.RESOLVED
+  );
+
   return (
-    <div className="space-y-4">
-      {reports.map((report) => {
-        const CategoryIcon = CATEGORY_ICONS[report.category] || FileText;
-        const categoryLabel = getDamageCategoryLabel(
-          report.category,
-          report.customCategory
-        );
-
-        const statusConfig = {
-          PENDING: {
-            label: "Menunggu",
-            bg: "bg-red-50 text-red-800 border-red-200",
-            icon: AlertCircle,
-          },
-          IN_PROGRESS: {
-            label: "Diproses",
-            bg: "bg-amber-50 text-amber-800 border-amber-200",
-            icon: Clock,
-          },
-          RESOLVED: {
-            label: "Selesai",
-            bg: "bg-emerald-50 text-emerald-800 border-emerald-200",
-            icon: CheckCircle2,
-          },
-        }[report.status];
-
-        const StatusIcon = statusConfig.icon;
-        const isWarranty = report.serviceType === "WARRANTY";
-
-        const chips = report.subIssues
-          ? report.subIssues.split(",").map((s) => s.trim()).filter(Boolean)
-          : [];
-
-        return (
-          <div
-            key={report.id}
-            className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3.5"
-          >
-            {/* Header Tiket: Kategori & Status Badges */}
-            <div className="flex flex-wrap items-start justify-between gap-2.5">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-slate-100 text-slate-700 rounded-xl shrink-0">
-                  <CategoryIcon className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-base font-bold text-slate-900 leading-snug">
-                    {categoryLabel}
-                  </h4>
-                  <span className="text-xs text-slate-500">
-                    {formatDate(report.createdAt)}
-                  </span>
-                </div>
+    <div className="space-y-8">
+      {/* Laporan yang belum selesai: tampil penuh beserta tahapnya */}
+      {openReports.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-medium text-slate-900">
+            Belum selesai ({openReports.length})
+          </h2>
+          {openReports.map((report) => (
+            <article
+              key={report.id}
+              className="bg-white rounded-2xl border border-slate-200 p-5 space-y-5"
+            >
+              <div>
+                <h3 className="text-lg font-medium text-slate-900">
+                  {getReportLabel(report)}
+                </h3>
+                <p className="text-base text-slate-700">
+                  {parseSubIssues(report.subIssues).join(", ")}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {getReportMeta(report)}
+                </p>
               </div>
+              <RepairProgress status={report.status} />
+              <ReportDetails report={report} onOpenPhoto={setActivePhotoModal} />
+            </article>
+          ))}
+        </section>
+      )}
 
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                <span
-                  className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
-                    isWarranty
-                      ? "bg-blue-50 text-blue-800 border-blue-200"
-                      : "bg-purple-50 text-purple-800 border-purple-200"
-                  }`}
-                >
-                  {isWarranty ? "Klaim Garansi" : "Perawatan Mandiri"}
-                </span>
-
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${statusConfig.bg}`}
-                >
-                  <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{statusConfig.label}</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Gejala Kerusakan */}
-            {chips.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-0.5">
-                {chips.map((chip, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-block text-sm font-medium bg-slate-100 text-slate-800 px-3 py-1 rounded-lg"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Deskripsi Laporan jika ada */}
-            {report.description && (
-              <p className="text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100 leading-relaxed">
-                {report.description}
-              </p>
-            )}
-
-            {/* Thumbnail Foto Kerusakan Awal dari Penghuni jika ada */}
-            {report.photoUrl && (
-              <div className="pt-0.5">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Foto Kerusakan Awal
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActivePhotoModal({
-                      url: report.photoUrl!,
-                      label: "Foto Bukti Laporan Kerusakan",
-                    })
-                  }
-                  className="group relative inline-flex items-center gap-3 text-sm font-medium text-slate-800 hover:text-slate-950 cursor-pointer"
-                >
-                  <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={report.photoUrl}
-                      alt="Foto bukti kerusakan"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-                  <div className="text-left">
-                    <span className="block text-sm text-slate-900 font-semibold group-hover:underline">
-                      Lihat Foto Kerusakan
+      {/* Laporan selesai: diringkas, bisa dibuka */}
+      {resolvedReports.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-medium text-slate-900">
+            Selesai ({resolvedReports.length})
+          </h2>
+          <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-200">
+            {resolvedReports.map((report) => (
+              <details key={report.id} className="group/item">
+                <summary className="flex items-center gap-3 px-5 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-base font-medium text-slate-900">
+                      {getReportLabel(report)}
                     </span>
-                    <span className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                      Ketuk untuk memperbesar{" "}
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                    <span className="block text-base text-slate-600">
+                      {parseSubIssues(report.subIssues).join(", ")}
                     </span>
-                  </div>
-                </button>
-              </div>
-            )}
-
-            {/* Kotak Catatan & Foto Hasil Perbaikan Teknisi bila sudah diisi */}
-            {(report.repairNote || report.repairPhotoUrl) && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-sm space-y-3">
-                {report.repairNote && (
-                  <div>
-                    <div className="flex items-center gap-1.5 font-bold mb-1 text-emerald-900">
-                      <Wrench className="w-4 h-4" aria-hidden="true" />
-                      <span>Catatan Tindakan Teknisi:</span>
-                    </div>
-                    <p className="leading-relaxed text-emerald-950 font-normal">
-                      {report.repairNote}
+                  </span>
+                  <ChevronDown
+                    className="w-5 h-5 shrink-0 text-slate-500 transition-transform group-open/item:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="px-5 pb-5 space-y-4">
+                  <p className="text-sm text-slate-500">{getReportMeta(report)}</p>
+                  <ReportDetails
+                    report={report}
+                    onOpenPhoto={setActivePhotoModal}
+                  />
+                  {!report.repairNote && !report.repairPhotoUrl && (
+                    <p className="text-sm text-slate-500">
+                      Tidak ada catatan teknisi
                     </p>
-                  </div>
-                )}
-
-                {report.repairPhotoUrl && (
-                  <div
-                    className={
-                      report.repairNote
-                        ? "pt-2.5 border-t border-emerald-200/80"
-                        : ""
-                    }
-                  >
-                    <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1.5">
-                      Foto Hasil Perbaikan Teknisi
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActivePhotoModal({
-                          url: report.repairPhotoUrl!,
-                          label: "Foto Hasil Perbaikan Teknisi",
-                        })
-                      }
-                      className="group relative inline-flex items-center gap-3 text-sm font-medium text-emerald-950 hover:text-emerald-900 cursor-pointer"
-                    >
-                      <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-emerald-300 bg-white shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={report.repairPhotoUrl}
-                          alt="Foto hasil perbaikan teknisi"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                        />
-                      </div>
-                      <div className="text-left">
-                        <span className="block text-sm text-emerald-950 font-semibold group-hover:underline">
-                          Lihat Foto Hasil Perbaikan
-                        </span>
-                        <span className="text-xs text-emerald-800 flex items-center gap-1 mt-0.5">
-                          Ketuk untuk memperbesar{" "}
-                          <ExternalLink
-                            className="w-3 h-3"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              </details>
+            ))}
           </div>
-        );
-      })}
+        </section>
+      )}
 
       {/* Modal Pratinjau Foto Penuh */}
       {activePhotoModal && (
@@ -314,7 +314,7 @@ export default function ReportHistoryList({
               type="button"
               onClick={() => setActivePhotoModal(null)}
               aria-label="Tutup foto"
-              className="absolute top-3.5 right-3.5 min-w-10 min-h-10 p-2 bg-black/65 text-white hover:bg-black/85 rounded-full transition-colors cursor-pointer z-10 flex items-center justify-center"
+              className="absolute top-3.5 right-3.5 min-w-10 min-h-10 p-2 bg-black/65 text-[#fff] hover:bg-black/85 rounded-full transition-colors cursor-pointer z-10 flex items-center justify-center"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -326,7 +326,7 @@ export default function ReportHistoryList({
                 className="max-h-[75vh] w-auto object-contain"
               />
             </div>
-            <div className="p-2.5 text-center text-sm font-semibold text-slate-700">
+            <div className="p-2.5 text-center text-sm font-medium text-slate-700">
               {activePhotoModal.label}
             </div>
           </div>

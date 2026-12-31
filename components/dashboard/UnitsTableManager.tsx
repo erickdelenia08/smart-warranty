@@ -5,22 +5,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  Building2,
   Plus,
   QrCode,
   Search,
   X,
-  ShieldCheck,
-  ShieldAlert,
   ShieldOff,
-  Pencil,
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Users,
   RotateCcw,
   Cpu,
 } from "lucide-react";
+import BlockPlate from "@/components/ui/BlockPlate";
 import type { UnitRowItem } from "@/lib/units";
 import UnitQrModal from "./UnitQrModal";
 import EditUnitOwnerModal from "./EditUnitOwnerModal";
@@ -214,7 +210,7 @@ export default function UnitsTableManager({
 
       // Otomatis buka Modal QR dengan banner sukses
       setQrBannerMessage(
-        `Unit Blok ${createdUnit.blockCode} berhasil ditambahkan! Stiker QR & portal penghuni sudah siap digunakan.`
+        `Unit Blok ${createdUnit.blockCode} ditambahkan. Stiker QR dan portal penghuni siap dipakai.`
       );
       setSelectedUnitForQr(createdUnit);
     } catch (err: unknown) {
@@ -277,16 +273,16 @@ export default function UnitsTableManager({
   return (
     <div className="space-y-4">
       {/* 1. Header Toolbar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Input Pencarian */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400 pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
-            placeholder="Cari unit (misal: A-01), pemilik, tipe..."
+            placeholder="Cari blok, pemilik, atau tipe"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800 placeholder:text-slate-400"
+            className="w-full pl-9 pr-3 py-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-slate-800 placeholder:text-slate-400"
           />
         </div>
 
@@ -297,10 +293,10 @@ export default function UnitsTableManager({
             setAddError(null);
             setIsAddModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shadow-2xs cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-ui font-medium rounded-lg transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Tambah Unit Baru</span>
+          <span>Tambah unit</span>
         </button>
       </div>
 
@@ -309,7 +305,7 @@ export default function UnitsTableManager({
         <div
           role="status"
           aria-live="polite"
-          className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs text-emerald-900 shadow-2xs"
+          className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-ui text-emerald-900"
         >
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -321,33 +317,31 @@ export default function UnitsTableManager({
             aria-label="Tutup notifikasi"
             className="p-0.5 text-emerald-700 hover:text-emerald-950 rounded cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* 2. Tabel Daftar Seluruh Unit */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-3 px-4">Kode Blok</th>
-                <th className="py-3 px-4">Klaster &amp; Tipe</th>
-                <th className="py-3 px-4">Pemilik</th>
-                <th className="py-3 px-4">Tanggal BAST</th>
-                <th className="py-3 px-4">Sisa Garansi</th>
-                <th className="py-3 px-4">Status Kit IoT</th>
-                <th className="py-3 px-4">Akses Penghuni</th>
-                <th className="py-3 px-4">Laporan</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <th className="py-3 px-3">Rumah</th>
+                <th className="py-3 px-3">Pemilik</th>
+                <th className="py-3 px-3">Garansi</th>
+                <th className="py-3 px-3">Sensor</th>
+                <th className="py-3 px-3">Perangkat</th>
+                <th className="py-3 px-3">Laporan</th>
+                <th className="py-3 px-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+            <tbody className="divide-y divide-slate-100 text-ui text-slate-700">
               {filteredUnits.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
-                    Tidak ditemukan data unit perumahan.
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                    Tidak ada unit yang cocok
                   </td>
                 </tr>
               ) : (
@@ -360,81 +354,82 @@ export default function UnitsTableManager({
                       key={unit.id}
                       className="hover:bg-slate-50/80 transition-colors"
                     >
-                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                        Blok {unit.blockCode}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-slate-800">
+                      <td className="py-3 px-3">
+                        <BlockPlate code={unit.blockCode} />
+                        <div className="mt-1 text-xs text-slate-500">
                           {unit.cluster}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
+                          <br />
                           {unit.houseType}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
-                        {unit.ownerName || "-"}
+                      <td className="py-3 px-3 text-slate-800">
+                        <div>{unit.ownerName || "Belum diisi"}</div>
+                        <button
+                          type="button"
+                          title="Ubah nama pemilik"
+                          aria-label={`Ubah nama pemilik Blok ${unit.blockCode}`}
+                          onClick={() => setSelectedUnitForEdit(unit)}
+                          className="py-1 text-slate-600 underline underline-offset-4 hover:text-slate-950 transition-colors cursor-pointer"
+                        >
+                          Ubah
+                        </button>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-[11px] text-slate-500">
-                        {new Date(unit.bastDate).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         {unit.warranty.isActive ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">
-                            <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                            <span>
-                              Aktif ({unit.warranty.remainingDays} Hari)
-                            </span>
+                          <span className="tabular-nums">
+                            {unit.warranty.remainingDays} hari lagi
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-300 px-2 py-0.5 rounded-full">
-                            <ShieldAlert className="w-3 h-3 text-amber-600" />
-                            <span>Berakhir</span>
-                          </span>
+                          <span className="text-slate-500">Berakhir</span>
                         )}
+                        <div className="mt-1 text-xs text-slate-500">
+                          Serah terima
+                          <br />
+                          {new Date(unit.bastDate).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </div>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="flex flex-col items-start">
                           {hasActiveDevice ? (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <span className="inline-flex items-center gap-2 font-mono text-xs text-slate-800">
+                              <span className="w-2 h-2 rounded-full bg-emerald-600" />
                               <span>
                                 {activeDevice?.deviceCode || "IoT Aktif"}
                               </span>
                             </span>
                           ) : unit.hasSensor ? (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
-                              <Cpu className="w-3 h-3 text-blue-600" />
-                              <span>Pakai Sensor</span>
+                            <span className="inline-flex items-center gap-2 text-slate-600">
+                              <span className="w-2 h-2 rounded-full bg-slate-300" />
+                              <span>Belum dipasang</span>
                             </span>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
-                              Tanpa Sensor
+                            <span className="text-slate-500">
+                              Tanpa sensor
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => setSelectedUnitForSensor(unit)}
                             title={`Atur status sensor Blok ${unit.blockCode}`}
-                            className="px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition-colors cursor-pointer"
+                            className="py-1 text-slate-600 underline underline-offset-4 hover:text-slate-950 transition-colors cursor-pointer"
                           >
                             Ubah
                           </button>
                         </div>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
                           <span
-                            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                            className={`tabular-nums ${
                               (unit._count.deviceAccesses ?? 0) >= 4
-                                ? "bg-amber-50 text-amber-800 border-amber-200"
-                                : "bg-slate-50 text-slate-700 border-slate-200"
+                                ? "text-amber-700 font-medium"
+                                : ""
                             }`}
                           >
-                            <Users className="w-3 h-3" />
                             <span>{unit._count.deviceAccesses ?? 0}/4</span>
                           </span>
                           {(unit._count.deviceAccesses ?? 0) > 0 && (
@@ -448,7 +443,7 @@ export default function UnitsTableManager({
                               className="p-1 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors cursor-pointer"
                             >
                               <RotateCcw
-                                className={`w-3.5 h-3.5 ${
+                                className={`w-4 h-4 ${
                                   resettingUnitId === unit.id
                                     ? "animate-spin"
                                     : ""
@@ -458,13 +453,11 @@ export default function UnitsTableManager({
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="text-xs font-semibold px-2 py-0.5 bg-slate-100 rounded-md text-slate-700">
-                          {unit._count.reports} Tiket
-                        </span>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="tabular-nums">{unit._count.reports}</span>
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
                           <button
                             type="button"
                             title="Lihat / Cetak QR"
@@ -473,21 +466,10 @@ export default function UnitsTableManager({
                               setQrBannerMessage(null);
                               setSelectedUnitForQr(unit);
                             }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                            className="inline-flex items-center gap-2 px-3 py-2 text-ui font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                           >
-                            <QrCode className="w-3.5 h-3.5 text-slate-600" />
+                            <QrCode className="w-4 h-4 text-slate-600" />
                             <span>QR</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Edit Nama Pemilik"
-                            aria-label={`Edit nama pemilik Blok ${unit.blockCode}`}
-                            onClick={() => setSelectedUnitForEdit(unit)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors shadow-2xs cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                            <span>Edit Pemilik</span>
                           </button>
 
                           <button
@@ -495,10 +477,10 @@ export default function UnitsTableManager({
                             title="Cabut Hak Akses Penghuni"
                             aria-label={`Cabut hak akses penghuni Blok ${unit.blockCode}`}
                             onClick={() => setSelectedUnitForRevoke(unit)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                            className="inline-flex items-center gap-2 px-3 py-2 text-ui font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors cursor-pointer"
                           >
-                            <ShieldOff className="w-3.5 h-3.5 text-red-600" />
-                            <span>Cabut Akses</span>
+                            <ShieldOff className="w-4 h-4 text-red-600" />
+                            <span>Cabut akses</span>
                           </button>
                         </div>
                       </td>
@@ -528,14 +510,11 @@ export default function UnitsTableManager({
           <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-6 z-10 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-slate-900 text-white">
-                  <Building2 className="w-4 h-4" />
-                </div>
                 <h3
                   id="add-unit-modal-title"
-                  className="text-sm font-bold text-slate-900"
+                  className="text-base font-medium text-slate-900"
                 >
-                  Tambah Unit Perumahan
+                  Tambah unit perumahan
                 </h3>
               </div>
               <button
@@ -552,7 +531,7 @@ export default function UnitsTableManager({
             {addError && (
               <div
                 role="alert"
-                className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
+                className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-ui text-red-700 flex items-center gap-2"
               >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{addError}</span>
@@ -561,12 +540,12 @@ export default function UnitsTableManager({
 
             <form
               onSubmit={handleSubmit(onAddUnitSubmit)}
-              className="space-y-3.5"
+              className="space-y-4"
             >
               <div>
                 <label
                   htmlFor="add-unit-block-code"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
+                  className="block text-ui font-medium text-slate-700 mb-1"
                 >
                   Kode Blok (Nomor Unit) *
                 </label>
@@ -575,10 +554,10 @@ export default function UnitsTableManager({
                   type="text"
                   placeholder="Contoh: A-03"
                   {...register("blockCode")}
-                  className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                  className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                 />
                 {errors.blockCode && (
-                  <p className="mt-1 text-xs text-red-600">
+                  <p className="mt-1 text-ui text-red-600">
                     {errors.blockCode.message}
                   </p>
                 )}
@@ -588,7 +567,7 @@ export default function UnitsTableManager({
                 <div>
                   <label
                     htmlFor="add-unit-cluster"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-ui font-medium text-slate-700 mb-1"
                   >
                     Klaster *
                   </label>
@@ -597,10 +576,10 @@ export default function UnitsTableManager({
                     type="text"
                     placeholder="Contoh: Blok A"
                     {...register("cluster")}
-                    className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                    className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                   />
                   {errors.cluster && (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-ui text-red-600">
                       {errors.cluster.message}
                     </p>
                   )}
@@ -609,7 +588,7 @@ export default function UnitsTableManager({
                 <div>
                   <label
                     htmlFor="add-unit-house-type"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-ui font-medium text-slate-700 mb-1"
                   >
                     Tipe Rumah *
                   </label>
@@ -618,10 +597,10 @@ export default function UnitsTableManager({
                     type="text"
                     placeholder="Contoh: Tipe 36/72"
                     {...register("houseType")}
-                    className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                    className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                   />
                   {errors.houseType && (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-ui text-red-600">
                       {errors.houseType.message}
                     </p>
                   )}
@@ -631,9 +610,9 @@ export default function UnitsTableManager({
               <div>
                 <label
                   htmlFor="add-unit-owner-name"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
+                  className="block text-ui font-medium text-slate-700 mb-1"
                 >
-                  Nama Pemilik (Opsional)
+                  Nama pemilik (opsional)
                 </label>
                 <input
                   id="add-unit-owner-name"
@@ -641,10 +620,10 @@ export default function UnitsTableManager({
                   maxLength={100}
                   placeholder="Contoh: Budi Santoso"
                   {...register("ownerName")}
-                  className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                  className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                 />
                 {errors.ownerName && (
-                  <p className="mt-1 text-xs text-red-600">
+                  <p className="mt-1 text-ui text-red-600">
                     {errors.ownerName.message}
                   </p>
                 )}
@@ -654,7 +633,7 @@ export default function UnitsTableManager({
                 <div>
                   <label
                     htmlFor="add-unit-bast-date"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-ui font-medium text-slate-700 mb-1"
                   >
                     Tanggal BAST Kunci *
                   </label>
@@ -662,10 +641,10 @@ export default function UnitsTableManager({
                     id="add-unit-bast-date"
                     type="date"
                     {...register("bastDate")}
-                    className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                    className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                   />
                   {errors.bastDate && (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-ui text-red-600">
                       {errors.bastDate.message}
                     </p>
                   )}
@@ -674,9 +653,9 @@ export default function UnitsTableManager({
                 <div>
                   <label
                     htmlFor="add-unit-warranty-days"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-ui font-medium text-slate-700 mb-1"
                   >
-                    Durasi Garansi (Hari)
+                    Durasi garansi (hari)
                   </label>
                   <input
                     id="add-unit-warranty-days"
@@ -684,10 +663,10 @@ export default function UnitsTableManager({
                     min={1}
                     defaultValue={100}
                     {...register("warrantyDays", { valueAsNumber: true })}
-                    className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                    className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                   />
                   {errors.warrantyDays && (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-ui text-red-600">
                       {errors.warrantyDays.message}
                     </p>
                   )}
@@ -695,22 +674,22 @@ export default function UnitsTableManager({
               </div>
 
               {/* Opsi Pemakaian Sensor IoT */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <span className="block text-xs font-semibold text-slate-800">
-                  Pemakaian Sensor IoT
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <span className="block text-ui font-medium text-slate-800">
+                  Pemakaian sensor ioT
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setValue("hasSensor", true)}
-                    className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`px-3 py-2 rounded-lg border text-ui font-medium transition-colors cursor-pointer flex items-center justify-center gap-2 ${
                       addUnitHasSensor
-                        ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                        ? "bg-emerald-600 text-white border-emerald-600"
                         : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
                     }`}
                   >
-                    <Cpu className="w-3.5 h-3.5" />
-                    <span>Memakai Sensor</span>
+                    <Cpu className="w-4 h-4" />
+                    <span>Memakai sensor</span>
                   </button>
                   <button
                     type="button"
@@ -718,13 +697,13 @@ export default function UnitsTableManager({
                       setValue("hasSensor", false);
                       setValue("deviceId", "");
                     }}
-                    className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg border text-ui font-medium transition-colors cursor-pointer ${
                       !addUnitHasSensor
-                        ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                        ? "bg-slate-900 text-white border-slate-900"
                         : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
                     }`}
                   >
-                    Tanpa Sensor
+                    Tanpa sensor
                   </button>
                 </div>
 
@@ -732,15 +711,15 @@ export default function UnitsTableManager({
                   <div>
                     <label
                       htmlFor="add-unit-sensor-device"
-                      className="block text-[11px] font-medium text-slate-600 mb-1"
+                      className="block text-xs font-medium text-slate-600 mb-1"
                     >
-                      Pasangkan Kit IoT Standby (Opsional)
+                      Pasangkan Kit ioT standby (opsional)
                     </label>
                     {standbyDevices.length > 0 ? (
                       <select
                         id="add-unit-sensor-device"
                         {...register("deviceId")}
-                        className="w-full p-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                        className="w-full p-2 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
                       >
                         <option value="">
                           — Pasang perangkat nanti (aktifkan status sensor dulu) —
@@ -752,7 +731,7 @@ export default function UnitsTableManager({
                         ))}
                       </select>
                     ) : (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         Belum ada kit IoT standby; unit tetap ditandai memakai sensor dan perangkat dapat dipasang nanti.
                       </p>
                     )}
@@ -765,22 +744,22 @@ export default function UnitsTableManager({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-ui font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 text-ui font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer flex items-center gap-2"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Menyimpan...</span>
                     </>
                   ) : (
-                    <span>Simpan Unit</span>
+                    <span>Simpan unit</span>
                   )}
                 </button>
               </div>

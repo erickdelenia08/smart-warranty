@@ -1,10 +1,59 @@
 import crypto from "crypto";
 import prisma from "./prisma";
+import { getWarrantyStatus } from "./constants";
 
 export const MAX_DEVICES_PER_UNIT = 4;
 export const DEVICE_TOKEN_COOKIE = "sw_device_token";
 export const LAST_UNIT_COOKIE = "sw_last_unit_token";
 export const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365; // 1 tahun
+
+/**
+ * Memeriksa masa garansi unit. Jika garansi sudah berakhir (isActive === false),
+ * otomatis menghapus seluruh akses perangkat penghuni (UnitDeviceAccess)
+ * sehingga akses web penghuni, Web Push, dan email rekomendasi langsung terputus.
+ */
+export async function enforceWarrantyAccess(unit: {
+  id: string;
+  bastDate: Date | string;
+  warrantyDays: number;
+}): Promise<{ expired: boolean; expiredAt: Date; purgedDevices: number }> {
+  const warranty = getWarrantyStatus(unit.bastDate, unit.warrantyDays);
+  if (warranty.isActive) {
+    return {
+      expired: false,
+      expiredAt: warranty.expiredAt,
+      purgedDevices: 0,
+    };
+  }
+
+  const deleted = await prisma.unitDeviceAccess.deleteMany({
+    where: { unitId: unit.id },
+  });
+
+  return {
+    expired: true,
+    expiredAt: warranty.expiredAt,
+    purgedDevices: deleted.count,
+  };
+}
+
+/**
+ * Membersihkan otomatis seluruh UnitDeviceAccess pada unit-unit yang masa garansinya sudah berakhir.
+ */
+export async function purgeExpiredUnitsDeviceAccess(
+  units: Array<{ id: string; bastDate: Date | string; warrantyDays: number }>
+): Promise<number> {
+  const expiredUnitIds = units
+    .filter((u) => !getWarrantyStatus(u.bastDate, u.warrantyDays).isActive)
+    .map((u) => u.id);
+
+  if (expiredUnitIds.length === 0) return 0;
+
+  const deleted = await prisma.unitDeviceAccess.deleteMany({
+    where: { unitId: { in: expiredUnitIds } },
+  });
+  return deleted.count;
+}
 
 export function generateDeviceToken(): string {
   return crypto.randomBytes(24).toString("hex");

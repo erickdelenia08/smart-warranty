@@ -7,11 +7,13 @@ import { getWarrantyStatus } from "@/lib/constants";
 import {
   checkUnitDeviceAccess,
   DEVICE_TOKEN_COOKIE,
+  enforceWarrantyAccess,
 } from "@/lib/unit-access";
 import ResidentPortalClient, {
   UnitPortalData,
 } from "@/components/portal/ResidentPortalClient";
 import DeviceLimitReached from "@/components/portal/DeviceLimitReached";
+import WarrantyExpiredNotice from "@/components/portal/WarrantyExpiredNotice";
 import { AlertCircle } from "lucide-react";
 
 interface PageProps {
@@ -63,10 +65,10 @@ export default async function ResidentPortalPage({
 
   if (!token) {
     return (
-      <div className="max-w-md mx-auto min-h-screen bg-slate-50 flex items-center justify-center p-6 text-center">
+      <div className="max-w-md mx-auto min-h-screen bg-slate-50 dark:bg-app-page flex items-center justify-center p-6 text-center">
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs max-w-sm">
           <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-          <h1 className="text-base font-bold text-slate-900">
+          <h1 className="text-base font-semibold text-slate-900">
             Token QR Tidak Valid
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -77,22 +79,24 @@ export default async function ResidentPortalPage({
     );
   }
 
-  // Ambil data unit dasar dulu untuk cek batas akses 4 perangkat sebelum memuat data sensitif
+  // Ambil data unit dasar dulu untuk cek garansi & batas akses 4 perangkat sebelum memuat data sensitif
   const unitBasic = await prisma.unit.findUnique({
     where: { qrToken: token },
     select: {
       id: true,
       blockCode: true,
       cluster: true,
+      bastDate: true,
+      warrantyDays: true,
     },
   });
 
   if (!unitBasic) {
     return (
-      <div className="max-w-md mx-auto min-h-screen bg-slate-50 flex items-center justify-center p-6 text-center">
+      <div className="max-w-md mx-auto min-h-screen bg-slate-50 dark:bg-app-page flex items-center justify-center p-6 text-center">
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs max-w-sm">
           <AlertCircle className="w-10 h-10 text-amber-500 mx-auto mb-3" />
-          <h1 className="text-base font-bold text-slate-900">
+          <h1 className="text-base font-semibold text-slate-900">
             Unit Tidak Ditemukan atau Akses Dicabut
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -106,6 +110,18 @@ export default async function ResidentPortalPage({
   const session = await auth();
   const isStaff =
     session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+  // Jika masa garansi habis, otomatis hapus seluruh perangkat penghuni & tutup portal penghuni
+  const warrantyGate = await enforceWarrantyAccess(unitBasic);
+  if (!isStaff && warrantyGate.expired) {
+    return (
+      <WarrantyExpiredNotice
+        blockCode={unitBasic.blockCode}
+        cluster={unitBasic.cluster}
+        expiredAt={warrantyGate.expiredAt}
+      />
+    );
+  }
 
   const cookieStore = await cookies();
   const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;

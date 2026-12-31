@@ -6,7 +6,9 @@ import { getWarrantyStatus } from "@/lib/constants";
 import { NO_STORE_HEADERS } from "@/lib/units";
 import {
   DEVICE_TOKEN_COOKIE,
+  LAST_UNIT_COOKIE,
   MAX_DEVICES_PER_UNIT,
+  enforceWarrantyAccess,
 } from "@/lib/unit-access";
 
 export async function GET(
@@ -77,6 +79,23 @@ export async function GET(
     const session = await auth();
     const isStaff =
       session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    // Jika masa garansi habis, otomatis hapus seluruh akses perangkat penghuni & tutup akses non-staff
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (!isStaff && warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          error:
+            "Masa garansi unit telah berakhir. Akses portal penghuni telah ditutup otomatis.",
+          warrantyExpired: true,
+          expiredAt: warrantyGate.expiredAt.toISOString(),
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
+    }
 
     if (!isStaff) {
       const cookieStore = await cookies();

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Pencil, Lock, AlertCircle, Loader2 } from "lucide-react";
+import { X, Lock, AlertCircle, Loader2 } from "lucide-react";
 import type { UnitRowItem } from "@/lib/units";
 
 const OWNER_NAME_MAX_LENGTH = 100;
@@ -108,17 +108,14 @@ function EditUnitOwnerModalContent({
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-slate-900 text-white">
-              <Pencil className="w-4 h-4" />
-            </div>
             <div>
               <h3
                 id="edit-unit-owner-modal-title"
-                className="text-sm font-bold text-slate-900"
+                className="text-base font-medium text-slate-900"
               >
-                Edit Profil Rumah
+                Edit pemilik
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Perbarui nama pemilik Blok {unit.blockCode}
               </p>
             </div>
@@ -135,59 +132,59 @@ function EditUnitOwnerModalContent({
         </div>
 
         {/* Ringkasan Spesifikasi Unit (Read-Only / Terkunci) */}
-        <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span>Informasi Unit (Terkunci)</span>
+        <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
+            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+            <span>Data rumah, tidak bisa diubah di sini</span>
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-ui">
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-medium text-slate-400">
                 Kode Blok
               </dt>
-              <dd className="font-bold text-slate-900 mt-0.5">
+              <dd className="font-medium text-slate-900 mt-1">
                 Blok {unit.blockCode}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-medium text-slate-400">
                 Klaster
               </dt>
-              <dd className="font-semibold text-slate-800 mt-0.5">
+              <dd className="font-medium text-slate-800 mt-1">
                 {unit.cluster}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                Tipe Rumah
+              <dt className="text-xs font-medium text-slate-400">
+                Tipe rumah
               </dt>
-              <dd className="font-semibold text-slate-800 mt-0.5">
+              <dd className="font-medium text-slate-800 mt-1">
                 {unit.houseType}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-medium text-slate-400">
                 Tanggal BAST
               </dt>
-              <dd className="font-semibold text-slate-800 mt-0.5">
+              <dd className="font-medium text-slate-800 mt-1">
                 {formattedBastDate}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                Durasi Garansi
+              <dt className="text-xs font-medium text-slate-400">
+                Durasi garansi
               </dt>
-              <dd className="font-semibold text-slate-800 mt-0.5">
+              <dd className="font-medium text-slate-800 mt-1">
                 {unit.warrantyDays} Hari
               </dd>
             </div>
           </dl>
 
-          <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-200/80 leading-snug">
+          <p className="text-xs text-slate-500 pt-2 border-t border-slate-200/80 leading-snug">
             Data spesifikasi rumah bersifat tetap dan tidak dapat diubah. Hanya{" "}
-            <strong className="font-semibold text-slate-700">
-              Nama Pemilik
+            <strong className="font-medium text-slate-700">
+              Nama pemilik
             </strong>{" "}
             yang dapat diperbarui di sini.
           </p>
@@ -197,9 +194,9 @@ function EditUnitOwnerModalContent({
         {error && (
           <div
             role="alert"
-            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-start gap-2"
+            className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-ui text-red-700 flex items-start gap-2"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-1" />
             <span>{error}</span>
           </div>
         )}
@@ -210,11 +207,11 @@ function EditUnitOwnerModalContent({
             <div className="flex items-center justify-between mb-1">
               <label
                 htmlFor="edit-unit-owner-name"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-ui font-medium text-slate-700"
               >
-                Nama Pemilik
+                Nama pemilik
               </label>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-xs text-slate-400">
                 {ownerName.length}/{OWNER_NAME_MAX_LENGTH}
               </span>
             </div>
@@ -230,9 +227,9 @@ function EditUnitOwnerModalContent({
               disabled={isSubmitting}
               placeholder="Contoh: Budi Santoso"
               autoFocus
-              className="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 disabled:bg-slate-50 text-slate-800 placeholder:text-slate-400"
+              className="w-full p-3 text-ui bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 disabled:bg-slate-50 text-slate-800 placeholder:text-slate-400"
             />
-            <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
+            <p className="mt-2 text-xs text-slate-500 leading-snug">
               Kosongkan kolom ini jika ingin menghapus nama pemilik (akan
               ditampilkan sebagai <span className="font-mono">-</span>).
             </p>
@@ -243,22 +240,22 @@ function EditUnitOwnerModalContent({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-ui font-medium text-slate-600 hover:text-slate-900 border border-slate-300 rounded-lg disabled:opacity-50 cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-ui font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Menyimpan...</span>
                 </>
               ) : (
-                <span>Simpan Perubahan</span>
+                <span>Simpan perubahan</span>
               )}
             </button>
           </div>

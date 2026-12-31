@@ -7,7 +7,11 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { getWarrantyStatus } from "@/lib/constants";
 import { generateUnitAiInsight } from "@/lib/ai";
-import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
+import {
+  DEVICE_TOKEN_COOKIE,
+  LAST_UNIT_COOKIE,
+  enforceWarrantyAccess,
+} from "@/lib/unit-access";
 import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
 
 export const maxDuration = 60;
@@ -132,6 +136,22 @@ export async function POST(request: Request) {
     const session = await auth();
     const isStaff =
       session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    // Jika masa garansi habis, otomatis hapus seluruh perangkat penghuni & tutup pengajuan laporan penghuni
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (!isStaff && warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          error:
+            "Masa garansi unit telah berakhir. Akses portal penghuni telah ditutup otomatis.",
+          warrantyExpired: true,
+        },
+        { status: 403 }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
+    }
 
     if (!isStaff) {
       const cookieStore = await cookies();

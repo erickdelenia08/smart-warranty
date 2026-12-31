@@ -13,6 +13,7 @@ import {
   normalizeOwnerName,
   safeParseJsonBody,
 } from "@/lib/units";
+import { purgeExpiredUnitsDeviceAccess } from "@/lib/unit-access";
 
 /**
  * GET /api/units
@@ -44,7 +45,16 @@ export async function GET() {
       orderBy: { blockCode: "asc" },
     });
 
-    const enrichedUnits = units.map((unit) => formatUnitRowItem(unit));
+    const purgedCount = await purgeExpiredUnitsDeviceAccess(units);
+    const freshUnits =
+      purgedCount > 0
+        ? await prisma.unit.findMany({
+            include: UNIT_ROW_INCLUDE,
+            orderBy: { blockCode: "asc" },
+          })
+        : units;
+
+    const enrichedUnits = freshUnits.map((unit) => formatUnitRowItem(unit));
 
     return NextResponse.json(enrichedUnits, { headers: NO_STORE_HEADERS });
   } catch (error) {

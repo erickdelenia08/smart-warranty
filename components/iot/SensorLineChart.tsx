@@ -20,8 +20,8 @@ interface SensorLineChartProps {
 export default function SensorLineChart({ logs }: SensorLineChartProps) {
   if (logs.length === 0) {
     return (
-      <div className="h-64 sm:h-80 flex items-center justify-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
-        Belum ada riwayat telemetri untuk ditampilkan di grafik.
+      <div className="h-64 sm:h-80 flex items-center justify-center text-slate-400 text-ui border border-dashed border-slate-200 rounded-xl">
+        Belum ada pembacaan sensor
       </div>
     );
   }
@@ -49,47 +49,47 @@ export default function SensorLineChart({ logs }: SensorLineChartProps) {
           data={chartData}
           margin={{ top: 12, right: 16, left: -10, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-slate-100)" vertical={false} />
           <XAxis
             dataKey="time"
-            tick={{ fontSize: 10, fill: "#64748b" }}
-            axisLine={{ stroke: "#e2e8f0" }}
+            tick={{ fontSize: 12, fill: "var(--color-slate-500)" }}
+            axisLine={{ stroke: "var(--color-slate-200)" }}
             tickLine={false}
           />
           <YAxis
             yAxisId="left"
-            tick={{ fontSize: 10, fill: "#64748b" }}
-            axisLine={{ stroke: "#e2e8f0" }}
+            tick={{ fontSize: 12, fill: "var(--color-slate-500)" }}
+            axisLine={{ stroke: "var(--color-slate-200)" }}
             tickLine={false}
           />
           <YAxis
             yAxisId="right"
             orientation="right"
-            tick={{ fontSize: 10, fill: "#94a3b8" }}
-            axisLine={{ stroke: "#e2e8f0" }}
+            tick={{ fontSize: 12, fill: "var(--color-slate-400)" }}
+            axisLine={{ stroke: "var(--color-slate-200)" }}
             tickLine={false}
           />
           <Tooltip
             content={({ active, payload, label }) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-slate-900 text-white p-3 rounded-xl text-xs shadow-xl space-y-1">
-                    <p className="font-bold text-slate-300 border-b border-slate-700 pb-1 mb-1">
+                  <div className="bg-slate-900 text-white p-3 rounded-xl text-ui shadow-xl space-y-1">
+                    <p className="font-medium text-slate-300 border-b border-slate-700 pb-1 mb-1">
                       Waktu: {label}
                     </p>
-                    <p className="text-blue-300 font-semibold">
+                    <p className="text-slate-300 font-medium">
                       Kelembapan:{" "}
                       <span className="text-white">
                         {payload.find((p) => p.dataKey === "humidity")?.value} %
                       </span>
                     </p>
-                    <p className="text-amber-300 font-semibold">
+                    <p className="text-slate-300 font-medium">
                       Cahaya:{" "}
                       <span className="text-white">
                         {payload.find((p) => p.dataKey === "lightLux")?.value} Lux
                       </span>
                     </p>
-                    <p className="text-rose-300 font-semibold">
+                    <p className="text-slate-300 font-medium">
                       Gas Level:{" "}
                       <span className="text-white">
                         {payload.find((p) => p.dataKey === "gasLevel")?.value} PPM
@@ -105,7 +105,8 @@ export default function SensorLineChart({ logs }: SensorLineChartProps) {
             verticalAlign="top"
             height={36}
             iconType="circle"
-            wrapperStyle={{ fontSize: "11px", fontWeight: 600 }}
+            wrapperStyle={{ fontSize: "14px", fontWeight: 400 }}
+            formatter={(value) => <span className="text-slate-700">{value}</span>}
           />
 
           {/* Garis Kelembapan (Biru) */}
@@ -114,9 +115,9 @@ export default function SensorLineChart({ logs }: SensorLineChartProps) {
             type="monotone"
             dataKey="humidity"
             name="Kelembapan (%)"
-            stroke="#2563eb"
+            stroke="var(--color-emerald-600)"
             strokeWidth={2.5}
-            dot={{ r: 2.5, fill: "#2563eb" }}
+            dot={{ r: 2.5, fill: "var(--color-emerald-600)" }}
             activeDot={{ r: 5 }}
           />
 
@@ -125,8 +126,8 @@ export default function SensorLineChart({ logs }: SensorLineChartProps) {
             yAxisId="right"
             type="monotone"
             dataKey="lightLux"
-            name="Cahaya (Lux)"
-            stroke="#d97706"
+            name="Cahaya (lux)"
+            stroke="var(--color-amber-600)"
             strokeWidth={2}
             strokeDasharray="4 2"
             dot={false}
@@ -138,10 +139,10 @@ export default function SensorLineChart({ logs }: SensorLineChartProps) {
             yAxisId="right"
             type="monotone"
             dataKey="gasLevel"
-            name="Gas (PPM)"
-            stroke="#e11d48"
+            name="Gas (ppm)"
+            stroke="var(--color-slate-500)"
             strokeWidth={2}
-            dot={{ r: 2, fill: "#e11d48" }}
+            dot={{ r: 2, fill: "var(--color-slate-500)" }}
             activeDot={{ r: 4 }}
           />
         </LineChart>
