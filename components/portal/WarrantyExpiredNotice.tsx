@@ -36,8 +36,9 @@ export default function WarrantyExpiredNotice({
           <strong>
             Blok {blockCode} ({cluster})
           </strong>{" "}
-          telah ditutup dan seluruh perangkat terdaftar dihapus otomatis karena
-          masa garansi berakhir
+          telah ditutup, serta perangkat terdaftar, alamat email, dan nomor
+          telepon penghuni telah dihapus otomatis dari sistem karena masa
+          garansi berakhir
           {formattedDate ? ` pada ${formattedDate}` : ""}.
         </p>
 

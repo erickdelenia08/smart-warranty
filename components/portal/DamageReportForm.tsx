@@ -196,6 +196,7 @@ export default function DamageReportForm({
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
   const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
@@ -272,6 +273,7 @@ export default function DamageReportForm({
 
     try {
       setIsCompressing(true);
+      setPhotoError(null);
       setSelectedPhoto(file);
 
       // Buat URL pratinjau langsung
@@ -301,6 +303,15 @@ export default function DamageReportForm({
 
   const onSubmit = async (data: FormInput) => {
     setSubmitError(null);
+    setPhotoError(null);
+
+    if (!compressedBlob && !selectedPhoto) {
+      setPhotoError("Foto bukti kerusakan wajib dilampirkan");
+      setSubmitError(
+        "Lampirkan foto bukti kerusakan terlebih dahulu sebelum mengirim laporan."
+      );
+      return;
+    }
 
     try {
       const formData = new FormData();
@@ -533,16 +544,16 @@ export default function DamageReportForm({
           />
         </div>
 
-        {/* 4. Unggah Foto Bukti */}
+        {/* 4. Unggah Foto Bukti (Wajib) */}
         <div className={STEP_CLASS}>
-          <StepHeading number={4} title="Foto kerusakan" isOptional />
+          <StepHeading number={4} title="Foto kerusakan" />
 
           {!photoPreview ? (
             <div>
               <input
                 key={fileInputKey}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 capture="environment"
                 onChange={handleFileChange}
                 className="hidden"
@@ -550,18 +561,28 @@ export default function DamageReportForm({
               />
               <label
                 htmlFor={`${formId}-photo`}
-                className="flex flex-col items-center justify-center gap-2 p-6 border border-dashed border-slate-400 rounded-xl hover:border-slate-400 hover:bg-slate-50 transition-colors cursor-pointer text-slate-600"
+                className={`flex flex-col items-center justify-center gap-2 p-6 border border-dashed rounded-xl hover:bg-slate-50 transition-colors cursor-pointer text-slate-600 ${
+                  photoError
+                    ? "border-red-400 bg-red-50/40"
+                    : "border-slate-400 hover:border-slate-500"
+                }`}
               >
                 <Camera className="w-6 h-6" aria-hidden="true" />
                 <div className="text-center">
                   <p className="text-base font-medium text-slate-800">
-                    Tambah foto
+                    Tambah foto kerusakan (wajib)
                   </p>
                   <p className="text-xs text-slate-500 mt-1">
-                    Dari kamera atau galeri HP
+                    Dari kamera atau galeri HP (JPG, PNG, WEBP)
                   </p>
                 </div>
               </label>
+              {photoError && (
+                <p className="mt-2 text-xs text-red-600 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{photoError}</span>
+                </p>
+              )}
             </div>
           ) : (
             <div className="relative border border-slate-200 rounded-xl overflow-hidden bg-slate-100 p-3 flex items-center gap-3">

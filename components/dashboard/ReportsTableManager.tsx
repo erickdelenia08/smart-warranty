@@ -171,10 +171,13 @@ export default function ReportsTableManager({
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<UpdateFormInput>({
     resolver: zodResolver(updateSchema),
   });
+
+  const watchedStatus = watch("status");
 
   const revokePreviewUrl = useCallback(() => {
     if (previewUrlRef.current) {
@@ -371,6 +374,16 @@ export default function ReportsTableManager({
 
   const onUpdateSubmit = async (data: UpdateFormInput) => {
     if (!selectedReport) return;
+
+    const hasEffectiveRepairPhoto = Boolean(
+      pendingRepairFile || (!removeRepairPhoto && selectedReport.repairPhotoUrl)
+    );
+    if (data.status === "RESOLVED" && !hasEffectiveRepairPhoto) {
+      setUpdateError(
+        "Foto bukti hasil perbaikan wajib diunggah sebelum mengubah status menjadi Selesai."
+      );
+      return;
+    }
 
     try {
       setIsUpdating(true);
@@ -894,7 +907,9 @@ export default function ReportsTableManager({
                       htmlFor="repair-photo-input"
                       className="block text-ui font-medium text-slate-900"
                     >
-                      Foto hasil perbaikan (opsional)
+                      {watchedStatus === "RESOLVED"
+                        ? "Foto hasil perbaikan (wajib untuk Selesai)"
+                        : "Foto hasil perbaikan (wajib saat Selesai)"}
                     </label>
                     {pendingRepairFile && (
                       <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">

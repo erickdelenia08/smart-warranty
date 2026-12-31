@@ -6,6 +6,8 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { updateReportSchema } from "@/lib/validations";
 import { notifyUnitReportStatusUpdate } from "@/lib/notifications";
+import { verifyImageMagicBytes } from "@/lib/upload-security";
+import { ReportStatus } from "@/generated/prisma/enums";
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -30,6 +32,13 @@ async function saveRepairPhotoFile(
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+
+  if (!verifyImageMagicBytes(buffer, mimeType)) {
+    return {
+      error:
+        "Isi file foto bukti perbaikan tidak valid atau tidak sesuai format JPG, PNG, atau WEBP",
+    };
+  }
 
   if (process.env.VERCEL === "1") {
     return { url: `data:${mimeType};base64,${buffer.toString("base64")}` };
@@ -213,6 +222,22 @@ export async function PATCH(
     } else if (updateData.repairPhotoUrl !== undefined) {
       nextRepairPhotoUrl =
         updateData.repairPhotoUrl === "" ? null : updateData.repairPhotoUrl;
+    }
+
+    const effectiveStatus = updateData.status ?? existingReport.status;
+    const effectiveRepairPhoto =
+      nextRepairPhotoUrl !== undefined
+        ? nextRepairPhotoUrl
+        : existingReport.repairPhotoUrl;
+
+    if (effectiveStatus === ReportStatus.RESOLVED && !effectiveRepairPhoto) {
+      return NextResponse.json(
+        {
+          error:
+            "Foto bukti hasil perbaikan wajib diunggah sebelum mengubah status menjadi Selesai",
+        },
+        { status: 400 }
+      );
     }
 
     const updatedReport = await prisma.damageReport.update({

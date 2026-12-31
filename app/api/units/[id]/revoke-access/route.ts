@@ -116,9 +116,13 @@ export async function POST(
         ? normalizeOwnerName(validation.data.newOwnerName)
         : null;
 
-    const [, updatedUnit] = await prisma.$transaction([
+    const [, , updatedUnit] = await prisma.$transaction([
       prisma.unitDeviceAccess.deleteMany({
         where: { unitId: id },
+      }),
+      prisma.damageReport.updateMany({
+        where: { unitId: id, reporterWa: { not: null } },
+        data: { reporterWa: null },
       }),
       prisma.unit.update({
         where: { id },
