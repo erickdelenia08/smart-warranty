@@ -13,6 +13,7 @@ import {
   LAST_UNIT_COOKIE,
   enforceWarrantyAccess,
 } from "@/lib/unit-access";
+import { verifyImageMagicBytes } from "@/lib/upload-security";
 import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
 
 export const maxDuration = 60;
@@ -255,44 +256,59 @@ export async function POST(request: Request) {
     }
     const subIssues = subIssuesRaw.trim();
 
-    // 4. Proses Foto jika diunggah
-    let photoUrl: string | null = null;
-    if (photoFile && photoFile.size > 0) {
-      const mimeType = photoFile.type;
-      const fileExt = ALLOWED_MIME_TYPES[mimeType];
+    // 4. Wajib Unggah Foto Bukti Kerusakan + Verifikasi Magic Bytes
+    if (!photoFile || photoFile.size === 0) {
+      return NextResponse.json(
+        { error: "Foto bukti kerusakan wajib diunggah" },
+        { status: 400 }
+      );
+    }
 
-      if (!fileExt) {
-        return NextResponse.json(
-          { error: "Format foto harus JPG, PNG, atau WEBP" },
-          { status: 400 }
-        );
-      }
+    const mimeType = photoFile.type;
+    const fileExt = ALLOWED_MIME_TYPES[mimeType];
 
-      if (photoFile.size > MAX_FILE_SIZE) {
-        return NextResponse.json(
-          { error: "Ukuran foto maksimal adalah 2 MB" },
-          { status: 400 }
-        );
-      }
+    if (!fileExt) {
+      return NextResponse.json(
+        { error: "Format foto harus JPG, PNG, atau WEBP" },
+        { status: 400 }
+      );
+    }
 
-      const arrayBuffer = await photoFile.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
+    if (photoFile.size > MAX_FILE_SIZE) {
+      return NextResponse.json(
+        { error: "Ukuran foto maksimal adalah 2 MB" },
+        { status: 400 }
+      );
+    }
 
-      // Di Vercel serverless filesystem bersifat read-only, simpan sebagai Data URL (foto sudah dikompres di client)
-      if (process.env.VERCEL === "1") {
+    const arrayBuffer = await photoFile.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    if (!verifyImageMagicBytes(buffer, mimeType)) {
+      return NextResponse.json(
+        {
+          error:
+            "Isi file foto tidak valid atau tidak sesuai dengan format JPG, PNG, atau WEBP",
+        },
+        { status: 400 }
+      );
+    }
+
+    let photoUrl: string;
+    // Di Vercel serverless filesystem bersifat read-only, simpan sebagai Data URL (foto sudah dikompres di client)
+    if (process.env.VERCEL === "1") {
+      photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+    } else {
+      try {
+        const uploadDir = path.join(process.cwd(), "public", "uploads");
+        await fs.mkdir(uploadDir, { recursive: true });
+
+        const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
+        const filePath = path.join(uploadDir, uniqueFilename);
+        await fs.writeFile(filePath, buffer);
+        photoUrl = `/uploads/${uniqueFilename}`;
+      } catch {
         photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
-      } else {
-        try {
-          const uploadDir = path.join(process.cwd(), "public", "uploads");
-          await fs.mkdir(uploadDir, { recursive: true });
-
-          const uniqueFilename = `${crypto.randomUUID()}${fileExt}`;
-          const filePath = path.join(uploadDir, uniqueFilename);
-          await fs.writeFile(filePath, buffer);
-          photoUrl = `/uploads/${uniqueFilename}`;
-        } catch {
-          photoUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
-        }
       }
     }
 

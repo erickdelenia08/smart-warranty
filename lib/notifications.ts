@@ -517,10 +517,20 @@ export async function notifyUnitAnomalyAndRecommendation(
 
   if (!unit) return;
 
-  // Jika masa garansi habis, otomatis hapus akses perangkat & hentikan notifikasi penghuni
+  // Jika masa garansi habis, otomatis hapus akses perangkat, email, & no telepon penghuni lalu hentikan notifikasi
   if (!getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive) {
-    await prisma.unitDeviceAccess
-      .deleteMany({ where: { unitId: unit.id } })
+    await prisma
+      .$transaction([
+        prisma.unitDeviceAccess.deleteMany({ where: { unitId: unit.id } }),
+        prisma.unit.updateMany({
+          where: { id: unit.id, notificationEmail: { not: null } },
+          data: { notificationEmail: null },
+        }),
+        prisma.damageReport.updateMany({
+          where: { unitId: unit.id, reporterWa: { not: null } },
+          data: { reporterWa: null },
+        }),
+      ])
       .catch(() => {});
     return;
   }
@@ -614,10 +624,20 @@ export async function notifyUnitReportStatusUpdate(
 
   if (!unit) return;
 
-  // Jika masa garansi habis, otomatis hapus akses perangkat & hentikan notifikasi penghuni
+  // Jika masa garansi habis, otomatis hapus akses perangkat, email, & no telepon penghuni lalu hentikan notifikasi
   if (!getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive) {
-    await prisma.unitDeviceAccess
-      .deleteMany({ where: { unitId: unit.id } })
+    await prisma
+      .$transaction([
+        prisma.unitDeviceAccess.deleteMany({ where: { unitId: unit.id } }),
+        prisma.unit.updateMany({
+          where: { id: unit.id, notificationEmail: { not: null } },
+          data: { notificationEmail: null },
+        }),
+        prisma.damageReport.updateMany({
+          where: { unitId: unit.id, reporterWa: { not: null } },
+          data: { reporterWa: null },
+        }),
+      ])
       .catch(() => {});
     return;
   }

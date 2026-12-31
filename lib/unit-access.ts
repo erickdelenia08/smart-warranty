@@ -9,36 +9,60 @@ export const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365; // 1 tahun
 
 /**
  * Memeriksa masa garansi unit. Jika garansi sudah berakhir (isActive === false),
- * otomatis menghapus seluruh akses perangkat penghuni (UnitDeviceAccess)
- * sehingga akses web penghuni, Web Push, dan email rekomendasi langsung terputus.
+ * otomatis mencabut akses & menghapus seluruh data kontak penghuni dari database:
+ * 1) Seluruh UnitDeviceAccess (token perangkat, email perangkat, push subscription)
+ * 2) Unit.notificationEmail -> null
+ * 3) DamageReport.reporterWa (no telepon/WA penghuni) -> null
  */
 export async function enforceWarrantyAccess(unit: {
   id: string;
   bastDate: Date | string;
   warrantyDays: number;
-}): Promise<{ expired: boolean; expiredAt: Date; purgedDevices: number }> {
+}): Promise<{
+  expired: boolean;
+  expiredAt: Date;
+  purgedDevices: number;
+  clearedEmails: number;
+  clearedPhones: number;
+}> {
   const warranty = getWarrantyStatus(unit.bastDate, unit.warrantyDays);
   if (warranty.isActive) {
     return {
       expired: false,
       expiredAt: warranty.expiredAt,
       purgedDevices: 0,
+      clearedEmails: 0,
+      clearedPhones: 0,
     };
   }
 
-  const deleted = await prisma.unitDeviceAccess.deleteMany({
-    where: { unitId: unit.id },
-  });
+  const [deletedDevices, clearedUnitEmail, clearedReportPhones] =
+    await prisma.$transaction([
+      prisma.unitDeviceAccess.deleteMany({
+        where: { unitId: unit.id },
+      }),
+      prisma.unit.updateMany({
+        where: { id: unit.id, notificationEmail: { not: null } },
+        data: { notificationEmail: null },
+      }),
+      prisma.damageReport.updateMany({
+        where: { unitId: unit.id, reporterWa: { not: null } },
+        data: { reporterWa: null },
+      }),
+    ]);
 
   return {
     expired: true,
     expiredAt: warranty.expiredAt,
-    purgedDevices: deleted.count,
+    purgedDevices: deletedDevices.count,
+    clearedEmails: clearedUnitEmail.count,
+    clearedPhones: clearedReportPhones.count,
   };
 }
 
 /**
- * Membersihkan otomatis seluruh UnitDeviceAccess pada unit-unit yang masa garansinya sudah berakhir.
+ * Membersihkan otomatis seluruh akses perangkat & data kontak (email + no telepon)
+ * pada unit-unit yang masa garansinya sudah berakhir.
  */
 export async function purgeExpiredUnitsDeviceAccess(
   units: Array<{ id: string; bastDate: Date | string; warrantyDays: number }>
@@ -49,10 +73,32 @@ export async function purgeExpiredUnitsDeviceAccess(
 
   if (expiredUnitIds.length === 0) return 0;
 
-  const deleted = await prisma.unitDeviceAccess.deleteMany({
-    where: { unitId: { in: expiredUnitIds } },
-  });
-  return deleted.count;
+  const [deletedDevices, clearedUnitEmails, clearedReportPhones] =
+    await prisma.$transaction([
+      prisma.unitDeviceAccess.deleteMany({
+        where: { unitId: { in: expiredUnitIds } },
+      }),
+      prisma.unit.updateMany({
+        where: {
+          id: { in: expiredUnitIds },
+          notificationEmail: { not: null },
+        },
+        data: { notificationEmail: null },
+      }),
+      prisma.damageReport.updateMany({
+        where: {
+          unitId: { in: expiredUnitIds },
+          reporterWa: { not: null },
+        },
+        data: { reporterWa: null },
+      }),
+    ]);
+
+  return (
+    deletedDevices.count +
+    clearedUnitEmails.count +
+    clearedReportPhones.count
+  );
 }
 
 export function generateDeviceToken(): string {

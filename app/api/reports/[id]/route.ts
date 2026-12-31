@@ -8,6 +8,7 @@ import { getPlainLanguageSensorHint } from "@/lib/constants";
 import { updateReportSchema, validateReportTransition } from "@/lib/validations";
 import { notifyUnitReportStatusUpdate } from "@/lib/notifications";
 import { NO_STORE_HEADERS } from "@/lib/units";
+import { verifyImageMagicBytes } from "@/lib/upload-security";
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -32,6 +33,13 @@ async function saveRepairPhotoFile(
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+
+  if (!verifyImageMagicBytes(buffer, mimeType)) {
+    return {
+      error:
+        "Isi file foto bukti perbaikan tidak valid atau tidak sesuai format JPG, PNG, atau WEBP",
+    };
+  }
 
   if (process.env.VERCEL === "1") {
     return { url: `data:${mimeType};base64,${buffer.toString("base64")}` };
@@ -240,7 +248,7 @@ export async function PATCH(
         ? nextRepairPhotoUrl
         : existingReport.repairPhotoUrl;
 
-    // Tegakkan transisi status 1-arah strict di server
+    // Tegakkan transisi status 1-arah strict di server (termasuk wajib foto saat Selesai)
     const transitionCheck = validateReportTransition({
       currentStatus: existingReport.status,
       nextStatus,
