@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { DAMAGE_CATEGORIES, getDamageCategoryLabel } from "@/lib/constants";
+import { getOverviewAiInsightsData } from "@/lib/ai";
 import { DamageCategory, ReportStatus } from "@/generated/prisma/enums";
 import CategoryDistributionChart from "@/components/dashboard/CategoryDistributionChart";
 import AiDeveloperPanel from "@/components/dashboard/AiDeveloperPanel";
@@ -13,17 +14,17 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-// export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 
 export default async function DashboardOverviewPage() {
-  // 1. Ambil KPI Metrics
+  // 1. Ambil KPI Metrics & data AI Building Insights (mode Anomali IoT + Laporan User)
   const [
     totalReports,
     pendingReports,
     inProgressReports,
     activeIotCount,
     latestAiRec,
-    firstUnit,
+    aiOverviewData,
   ] = await Promise.all([
     prisma.damageReport.count(),
     prisma.damageReport.count({ where: { status: ReportStatus.PENDING } }),
@@ -33,7 +34,7 @@ export default async function DashboardOverviewPage() {
       orderBy: { createdAt: "desc" },
       include: { unit: true },
     }),
-    prisma.unit.findFirst({ orderBy: { blockCode: "asc" } }),
+    getOverviewAiInsightsData(),
   ]);
 
   // Skor kesehatan (100 - riskScore)
@@ -69,20 +70,6 @@ export default async function DashboardOverviewPage() {
       },
     },
   });
-
-  // Default unitId untuk panel AI
-  const aiUnitId = latestAiRec?.unitId || firstUnit?.id || "";
-  const aiBlockCode = latestAiRec?.unit?.blockCode || firstUnit?.blockCode || "A-01";
-  const aiAdvice = latestAiRec?.developerAdvice || "";
-  const aiRiskScore = latestAiRec?.riskScore ?? 15;
-  const aiUpdatedAt = latestAiRec?.createdAt
-    ? new Date(latestAiRec.createdAt).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
-    : "Baru saja";
 
   return (
     <div className="space-y-6">
@@ -169,7 +156,7 @@ export default async function DashboardOverviewPage() {
               Distribusi Kerusakan per Kategori
             </h2>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Frekuensi masalah teknis bangunan berdasarkan 6 area spesifik
+              Frekuensi masalah teknis bangunan berdasarkan area kerusakan
             </p>
           </div>
           <div className="flex-1 flex items-center justify-center">
@@ -177,15 +164,9 @@ export default async function DashboardOverviewPage() {
           </div>
         </div>
 
-        {/* Kolom Kanan (5 Kolom): Panel AI Insights Developer */}
+        {/* Kolom Kanan (5 Kolom): Panel AI Insights Developer & Teknisi */}
         <div className="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col">
-          <AiDeveloperPanel
-            initialAdvice={aiAdvice}
-            initialRiskScore={aiRiskScore}
-            initialUpdatedAt={aiUpdatedAt}
-            unitBlockCode={aiBlockCode}
-            unitId={aiUnitId}
-          />
+          <AiDeveloperPanel initialData={aiOverviewData} />
         </div>
       </div>
 
