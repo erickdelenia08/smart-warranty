@@ -7,6 +7,7 @@ import {
   DEVICE_TOKEN_COOKIE,
   LAST_UNIT_COOKIE,
   MAX_DEVICES_PER_UNIT,
+  enforceWarrantyAccess,
   registerOrVerifyUnitDevice,
 } from "@/lib/unit-access";
 
@@ -30,7 +31,13 @@ export async function POST(
 
     const unit = await prisma.unit.findUnique({
       where: { qrToken: token },
-      select: { id: true, blockCode: true, qrToken: true },
+      select: {
+        id: true,
+        blockCode: true,
+        qrToken: true,
+        bastDate: true,
+        warrantyDays: true,
+      },
     });
 
     if (!unit) {
@@ -46,9 +53,12 @@ export async function POST(
       session?.user?.role === "DEVELOPER" ||
       session?.user?.role === "TEKNISI"
     ) {
-      const activeCount = await prisma.unitDeviceAccess.count({
-        where: { unitId: unit.id },
-      });
+      const warrantyGate = await enforceWarrantyAccess(unit);
+      const activeCount = warrantyGate.expired
+        ? 0
+        : await prisma.unitDeviceAccess.count({
+            where: { unitId: unit.id },
+          });
       return NextResponse.json({
         allowed: true,
         isStaff: true,
@@ -56,6 +66,26 @@ export async function POST(
         activeCount,
         maxDevices: MAX_DEVICES_PER_UNIT,
       });
+    }
+
+    // Jika masa garansi habis, otomatis hapus seluruh akses perangkat penghuni & tolak registrasi baru
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          allowed: false,
+          warrantyExpired: true,
+          expiredAt: warrantyGate.expiredAt.toISOString(),
+          boundToOtherUnit: null,
+          error: `Masa garansi Blok ${unit.blockCode} telah berakhir. Akses portal penghuni otomatis ditutup.`,
+          activeCount: 0,
+          maxDevices: MAX_DEVICES_PER_UNIT,
+        },
+        { status: 403 }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
     }
 
     const cookieStore = await cookies();

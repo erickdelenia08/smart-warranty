@@ -7,11 +7,13 @@ import { getWarrantyStatus } from "@/lib/constants";
 import {
   checkUnitDeviceAccess,
   DEVICE_TOKEN_COOKIE,
+  enforceWarrantyAccess,
 } from "@/lib/unit-access";
 import ResidentPortalClient, {
   UnitPortalData,
 } from "@/components/portal/ResidentPortalClient";
 import DeviceLimitReached from "@/components/portal/DeviceLimitReached";
+import WarrantyExpiredNotice from "@/components/portal/WarrantyExpiredNotice";
 import { AlertCircle } from "lucide-react";
 
 interface PageProps {
@@ -77,13 +79,15 @@ export default async function ResidentPortalPage({
     );
   }
 
-  // Ambil data unit dasar dulu untuk cek batas akses 4 perangkat sebelum memuat data sensitif
+  // Ambil data unit dasar dulu untuk cek garansi & batas akses 4 perangkat sebelum memuat data sensitif
   const unitBasic = await prisma.unit.findUnique({
     where: { qrToken: token },
     select: {
       id: true,
       blockCode: true,
       cluster: true,
+      bastDate: true,
+      warrantyDays: true,
     },
   });
 
@@ -106,6 +110,18 @@ export default async function ResidentPortalPage({
   const session = await auth();
   const isStaff =
     session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+  // Jika masa garansi habis, otomatis hapus seluruh perangkat penghuni & tutup portal penghuni
+  const warrantyGate = await enforceWarrantyAccess(unitBasic);
+  if (!isStaff && warrantyGate.expired) {
+    return (
+      <WarrantyExpiredNotice
+        blockCode={unitBasic.blockCode}
+        cluster={unitBasic.cluster}
+        expiredAt={warrantyGate.expiredAt}
+      />
+    );
+  }
 
   const cookieStore = await cookies();
   const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;

@@ -18,6 +18,7 @@ import ResidentPreferencesCard, {
   CurrentDeviceInfo,
 } from "./ResidentPreferencesCard";
 import DeviceLimitReached from "./DeviceLimitReached";
+import WarrantyExpiredNotice from "./WarrantyExpiredNotice";
 import BlockPlate from "@/components/ui/BlockPlate";
 import { ThemeCard } from "@/components/theme/AppTheme";
 import {
@@ -159,6 +160,7 @@ export default function ResidentPortalClient({
   const [activeCount, setActiveCount] = useState(initialAccess.activeCount);
   const [maxDevices, setMaxDevices] = useState(initialAccess.maxDevices);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [warrantyExpired, setWarrantyExpired] = useState(false);
   const [boundToOtherUnit, setBoundToOtherUnit] =
     useState<BoundUnitInfo | null>(null);
   const [deviceLeft, setDeviceLeft] = useState(false);
@@ -214,6 +216,16 @@ export default function ResidentPortalClient({
         const json = await res.json();
 
         if (res.status === 403 || json.allowed === false) {
+          if (json.warrantyExpired) {
+            try {
+              window.localStorage.removeItem(storageDeviceKey);
+              window.localStorage.removeItem("smart_warranty_last_unit");
+            } catch {
+              // Non-blocking
+            }
+            setWarrantyExpired(true);
+            return;
+          }
           setActiveCount(json.activeCount ?? maxDevices);
           setMaxDevices(json.maxDevices ?? 4);
           setBoundToOtherUnit(json.boundToOtherUnit ?? null);
@@ -290,6 +302,21 @@ export default function ResidentPortalClient({
         });
         if (res.status === 404) {
           setAccessRevoked(true);
+          return;
+        }
+        if (res.status === 403) {
+          const errJson = (await res.json().catch(() => ({}))) as {
+            warrantyExpired?: boolean;
+          };
+          if (errJson.warrantyExpired) {
+            try {
+              window.localStorage.removeItem(`smart_warranty_device_${token}`);
+              window.localStorage.removeItem("smart_warranty_last_unit");
+            } catch {
+              // Non-blocking
+            }
+            setWarrantyExpired(true);
+          }
           return;
         }
         if (res.ok) {
@@ -427,6 +454,16 @@ export default function ResidentPortalClient({
           </p>
         </div>
       </div>
+    );
+  }
+
+  if (warrantyExpired) {
+    return (
+      <WarrantyExpiredNotice
+        blockCode={data.unit.blockCode}
+        cluster={data.unit.cluster}
+        expiredAt={data.warranty.expiredAt}
+      />
     );
   }
 

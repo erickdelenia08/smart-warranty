@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import * as webpush from "web-push";
 import prisma from "./prisma";
-import { getDamageCategoryLabel } from "./constants";
+import { getDamageCategoryLabel, getWarrantyStatus } from "./constants";
 import { escapeHtml } from "./html";
 import {
   DamageCategory,
@@ -517,6 +517,14 @@ export async function notifyUnitAnomalyAndRecommendation(
 
   if (!unit) return;
 
+  // Jika masa garansi habis, otomatis hapus akses perangkat & hentikan notifikasi penghuni
+  if (!getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive) {
+    await prisma.unitDeviceAccess
+      .deleteMany({ where: { unitId: unit.id } })
+      .catch(() => {});
+    return;
+  }
+
   const isAnomaly = Boolean(sensorLog);
   const title = isAnomaly
     ? `Anomali Sensor • Blok ${unit.blockCode}`
@@ -595,10 +603,24 @@ export async function notifyUnitReportStatusUpdate(
 ) {
   const unit = await prisma.unit.findUnique({
     where: { id: unitId },
-    select: { id: true, blockCode: true, qrToken: true },
+    select: {
+      id: true,
+      blockCode: true,
+      qrToken: true,
+      bastDate: true,
+      warrantyDays: true,
+    },
   });
 
   if (!unit) return;
+
+  // Jika masa garansi habis, otomatis hapus akses perangkat & hentikan notifikasi penghuni
+  if (!getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive) {
+    await prisma.unitDeviceAccess
+      .deleteMany({ where: { unitId: unit.id } })
+      .catch(() => {});
+    return;
+  }
 
   const categoryLabel = getDamageCategoryLabel(
     report.category,

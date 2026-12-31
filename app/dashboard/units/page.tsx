@@ -7,6 +7,7 @@ import {
   UnitRowItem,
   formatUnitRowItem,
 } from "@/lib/units";
+import { purgeExpiredUnitsDeviceAccess } from "@/lib/unit-access";
 import UnitsTableManager from "@/components/dashboard/UnitsTableManager";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,17 @@ export default async function DashboardUnitsPage() {
     }),
   ]);
 
-  const formattedUnits: UnitRowItem[] = rawUnits.map((u) =>
+  // Otomatis bersihkan perangkat penghuni dari unit yang masa garansinya sudah berakhir
+  const purgedCount = await purgeExpiredUnitsDeviceAccess(rawUnits);
+  const freshUnits =
+    purgedCount > 0
+      ? await prisma.unit.findMany({
+          include: UNIT_ROW_INCLUDE,
+          orderBy: { blockCode: "asc" },
+        })
+      : rawUnits;
+
+  const formattedUnits: UnitRowItem[] = freshUnits.map((u) =>
     formatUnitRowItem(u)
   );
 

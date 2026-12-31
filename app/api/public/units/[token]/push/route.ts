@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
+import {
+  DEVICE_TOKEN_COOKIE,
+  LAST_UNIT_COOKIE,
+  enforceWarrantyAccess,
+} from "@/lib/unit-access";
 import {
   formatAnomalyPushBody,
   sendSingleDeviceTestPush,
@@ -28,11 +32,26 @@ export async function POST(
     const { token } = await params;
     const unit = await prisma.unit.findUnique({
       where: { qrToken: token },
-      select: { id: true },
+      select: { id: true, bastDate: true, warrantyDays: true },
     });
 
     if (!unit) {
       return NextResponse.json({ error: "Unit tidak ditemukan" }, { status: 404 });
+    }
+
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          error:
+            "Masa garansi unit telah berakhir. Notifikasi penghuni telah dinonaktifkan otomatis.",
+          warrantyExpired: true,
+        },
+        { status: 403 }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
     }
 
     const cookieStore = await cookies();
@@ -136,6 +155,21 @@ export async function PUT(
 
     if (!unit) {
       return NextResponse.json({ error: "Unit tidak ditemukan" }, { status: 404 });
+    }
+
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          error:
+            "Masa garansi unit telah berakhir. Akses notifikasi penghuni telah ditutup otomatis.",
+          warrantyExpired: true,
+        },
+        { status: 403 }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
     }
 
     const cookieStore = await cookies();

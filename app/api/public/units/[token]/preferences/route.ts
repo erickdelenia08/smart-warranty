@@ -3,7 +3,11 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
-import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
+import {
+  DEVICE_TOKEN_COOKIE,
+  LAST_UNIT_COOKIE,
+  enforceWarrantyAccess,
+} from "@/lib/unit-access";
 import { sendRecommendationEmail } from "@/lib/notifications";
 
 const preferencesSchema = z.object({
@@ -33,7 +37,12 @@ export async function PATCH(
     const { token } = await params;
     const unit = await prisma.unit.findUnique({
       where: { qrToken: token },
-      select: { id: true, notificationEmail: true },
+      select: {
+        id: true,
+        notificationEmail: true,
+        bastDate: true,
+        warrantyDays: true,
+      },
     });
 
     if (!unit) {
@@ -56,6 +65,21 @@ export async function PATCH(
     const session = await auth();
     const isStaff =
       session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (!isStaff && warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          error:
+            "Masa garansi unit telah berakhir. Akses portal penghuni telah ditutup otomatis.",
+          warrantyExpired: true,
+        },
+        { status: 403 }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
+    }
 
     const cookieStore = await cookies();
     const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
@@ -162,6 +186,21 @@ export async function POST(
     const session = await auth();
     const isStaff =
       session?.user?.role === "DEVELOPER" || session?.user?.role === "TEKNISI";
+
+    const warrantyGate = await enforceWarrantyAccess(unit);
+    if (!isStaff && warrantyGate.expired) {
+      const response = NextResponse.json(
+        {
+          error:
+            "Masa garansi unit telah berakhir. Akses portal penghuni telah ditutup otomatis.",
+          warrantyExpired: true,
+        },
+        { status: 403 }
+      );
+      response.cookies.delete(DEVICE_TOKEN_COOKIE);
+      response.cookies.delete(LAST_UNIT_COOKIE);
+      return response;
+    }
 
     const cookieStore = await cookies();
     const deviceToken = cookieStore.get(DEVICE_TOKEN_COOKIE)?.value;
