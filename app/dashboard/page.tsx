@@ -6,6 +6,7 @@ import {
   getDamageCategoryLabel,
   getWarrantyStatus,
 } from "@/lib/constants";
+import { getOverviewAiInsightsData } from "@/lib/ai";
 import { DamageCategory, ReportStatus } from "@/generated/prisma/enums";
 import HouseDamageSection from "@/components/dashboard/HouseDamageSection";
 import StatusLabel from "@/components/dashboard/StatusLabel";
@@ -14,7 +15,7 @@ import { parseSubIssues } from "@/lib/sub-issues";
 import AiDeveloperPanel from "@/components/dashboard/AiDeveloperPanel";
 import { ArrowRight } from "lucide-react";
 
-// export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 
 export default async function DashboardOverviewPage() {
   // 1. Ambil KPI Metrics
@@ -23,26 +24,18 @@ export default async function DashboardOverviewPage() {
     pendingReports,
     inProgressReports,
     activeIotCount,
-    latestAiRec,
-    firstUnit,
+    aiOverviewData,
     units,
   ] = await Promise.all([
     prisma.damageReport.count(),
     prisma.damageReport.count({ where: { status: ReportStatus.PENDING } }),
     prisma.damageReport.count({ where: { status: ReportStatus.IN_PROGRESS } }),
     prisma.iotDevice.count({ where: { isActive: true, unitId: { not: null } } }),
-    prisma.aiRecommendation.findFirst({
-      orderBy: { createdAt: "desc" },
-      include: { unit: true },
-    }),
-    prisma.unit.findFirst({ orderBy: { blockCode: "asc" } }),
+    getOverviewAiInsightsData(),
     prisma.unit.findMany({
       select: { bastDate: true, warrantyDays: true },
     }),
   ]);
-
-  // null jika belum pernah ada analisis
-  const riskScore = latestAiRec?.riskScore ?? null;
 
   // 2. Distribusi Kategori Kerusakan untuk gambar potongan rumah
   const categoryCountsRaw = await prisma.damageReport.groupBy({
@@ -74,19 +67,6 @@ export default async function DashboardOverviewPage() {
       },
     },
   });
-
-  // Default unitId untuk panel AI
-  const aiUnitId = latestAiRec?.unitId || firstUnit?.id || "";
-  const aiBlockCode = latestAiRec?.unit?.blockCode || firstUnit?.blockCode || "A-01";
-  const aiAdvice = latestAiRec?.developerAdvice || "";
-  const aiUpdatedAt = latestAiRec?.createdAt
-    ? new Date(latestAiRec.createdAt).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
-    : null;
 
   const activeWarrantyCount = units.filter(
     (unit) => getWarrantyStatus(unit.bastDate, unit.warrantyDays).isActive
@@ -176,13 +156,7 @@ export default async function DashboardOverviewPage() {
         </section>
 
         <section className="xl:col-span-4 bg-white p-5 sm:p-6 rounded-xl border border-slate-200">
-          <AiDeveloperPanel
-            initialAdvice={aiAdvice}
-            initialRiskScore={riskScore}
-            initialUpdatedAt={aiUpdatedAt}
-            unitBlockCode={aiBlockCode}
-            unitId={aiUnitId}
-          />
+          <AiDeveloperPanel initialData={aiOverviewData} />
         </section>
       </div>
 

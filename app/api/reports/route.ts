@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import path from "path";
 import fs from "fs/promises";
@@ -6,8 +6,11 @@ import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { getWarrantyStatus } from "@/lib/constants";
+import { generateUnitAiInsight } from "@/lib/ai";
 import { DEVICE_TOKEN_COOKIE } from "@/lib/unit-access";
 import { DamageCategory, ReportStatus, ServiceType, Prisma } from "@/generated/prisma/client";
+
+export const maxDuration = 60;
 
 // MIME type foto yang diizinkan & batas ukuran (2 MB)
 const ALLOWED_MIME_TYPES: Record<string, string> = {
@@ -236,6 +239,27 @@ export async function POST(request: Request) {
       include: {
         unit: true,
       },
+    });
+
+    // 7. Auto-generate saran AI untuk Teknisi & Developer (tanpa kirim spam notifikasi ke penghuni)
+    after(async () => {
+      try {
+        const cooldownSeconds = Number(process.env.AI_COOLDOWN_SECONDS || 60);
+        const lastAiRec = await prisma.aiRecommendation.findFirst({
+          where: { unitId: unit.id, triggerSource: "AUTO_REPORT" },
+          orderBy: { createdAt: "desc" },
+          select: { createdAt: true },
+        });
+        const elapsedSeconds = lastAiRec
+          ? (Date.now() - lastAiRec.createdAt.getTime()) / 1000
+          : Infinity;
+
+        if (elapsedSeconds >= cooldownSeconds) {
+          await generateUnitAiInsight(unit.id, "AUTO_REPORT");
+        }
+      } catch (err) {
+        console.error("[Report Auto AI Insight Error]:", err);
+      }
     });
 
     return NextResponse.json(newReport, { status: 201 });
